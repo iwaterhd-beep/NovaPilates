@@ -180,8 +180,15 @@ async function loadTiendaSections() {
     const res = await fetch('sections/tienda_zen.html');
     if (!res.ok) throw new Error('No se pudo cargar la vista de NŌVA Ritual.');
     root.innerHTML = await res.text();
-    renderShopGrid();
-    bindClientShopCart();
+    if (document.getElementById('shopGrid')) {
+      renderShopGrid();
+      bindClientShopCart();
+    }
+    if (typeof NOVA_INSTAGRAM_DM_URL === 'string') {
+      document.querySelectorAll('.js-instagram-link').forEach((el) => {
+        el.href = NOVA_INSTAGRAM_DM_URL;
+      });
+    }
     if (typeof initNovaNav === 'function') initNovaNav();
   } catch (err) {
     console.error(err);

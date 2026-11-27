@@ -13,9 +13,9 @@ DELETE FROM public.clases;
 
 UPDATE public.tipos_bono
 SET activo = false, visible_web = false
-WHERE nombre NOT IN ('NŌVA MORNING', 'NŌVA ESSENTIAL', 'PRIORITY MEMBERSHIP');
+WHERE nombre NOT IN ('BONO DIARIO', 'NŌVA ESSENTIAL', 'PRIORITY MEMBERSHIP');
 
-UPDATE public.tipos_bono SET orden = 10, activo = true, visible_web = true WHERE nombre = 'NŌVA MORNING';
+UPDATE public.tipos_bono SET orden = 5, activo = true, visible_web = true WHERE nombre = 'BONO DIARIO';
 UPDATE public.tipos_bono SET orden = 20, activo = true, visible_web = true WHERE nombre = 'NŌVA ESSENTIAL';
 UPDATE public.tipos_bono SET orden = 30, activo = true, visible_web = true WHERE nombre = 'PRIORITY MEMBERSHIP';
 

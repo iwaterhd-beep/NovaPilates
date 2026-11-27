@@ -38,8 +38,13 @@ function renderBonosCatalog() {
     legal.className = 'plans-legal';
     grid.insertAdjacentElement('afterend', legal);
   }
+  const intro = typeof NOVA_MEMBERSHIP_CONDITIONS_INTRO !== 'undefined' ? NOVA_MEMBERSHIP_CONDITIONS_INTRO : '';
   const lines = (typeof NOVA_MEMBERSHIP_CONDITIONS !== 'undefined' && NOVA_MEMBERSHIP_CONDITIONS) || [];
-  legal.innerHTML = lines.map((line) => `<p>${escBonos(line)}</p>`).join('');
+  const note = typeof NOVA_DIARIO_NOTE !== 'undefined' ? NOVA_DIARIO_NOTE : '';
+  legal.innerHTML =
+    (intro ? `<p class="plans-legal-intro">${escBonos(intro)}</p>` : '') +
+    lines.map((line) => `<p>${escBonos(line)}</p>`).join('') +
+    (note ? `<p class="plans-legal-note">${escBonos(note)}</p>` : '');
 }
 
 function ensureStudioInviteModal() {

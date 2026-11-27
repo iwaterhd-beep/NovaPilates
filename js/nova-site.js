@@ -4,15 +4,18 @@ const NOVA_INSTAGRAM_DM_URL = 'https://ig.me/m/novapilatestudios';
 
 const NOVA_MEMBERSHIPS = [
   {
-    id: 'nova-morning',
-    web_tag: 'HORARIO DE MAÑANA',
-    nombre: 'Morning',
-    precio: 84,
-    periodo_label: '/ 28 días',
-    lema: '20 clases por ciclo (hasta 5 por semana).',
+    id: 'nova-diario',
+    web_tag: 'CLASE SUELTA',
+    nombre: 'Bono Diario',
+    precio: 14,
+    periodo_label: '/ clase',
+    lema: 'Acceso a una clase de la disciplina que elijas.',
     highlights: [
-      'Horario de mañana: de 8:00 a 12:00 h',
-      'Última clase a las 11:00 h'
+      'Sin restricción de horarios, sujeto a disponibilidad',
+      'Reserva para una fecha y hora determinadas',
+      'Puedes modificar la reserva con un mínimo de 24 horas de antelación',
+      'Sin compromiso ni renovación automática',
+      'Si no asistes, el bono queda consumido'
     ]
   },
   {
@@ -43,12 +46,14 @@ const NOVA_MEMBERSHIPS = [
   }
 ];
 
+const NOVA_MEMBERSHIP_CONDITIONS_INTRO = 'Aplicables a las membresías Essential y Priority:';
 const NOVA_MEMBERSHIP_CONDITIONS = [
   'Validez: 28 días desde la activación.',
   'Sin permanencia.',
   'Pago flexible: domiciliación bancaria con renovación automática cada 28 días o pago presencial en recepción, sin renovación automática.',
   'La renovación automática puede cancelarse antes del siguiente cobro.'
 ];
+const NOVA_DIARIO_NOTE = 'El Bono Diario se rige por sus propias condiciones de reserva y caducidad.';
 
 function closeNovaNav() {
   const nav = document.querySelector('.nav');

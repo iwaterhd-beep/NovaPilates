@@ -634,6 +634,10 @@ body.nav-lock { overflow: hidden; }
 .section-plans .plans-legal p {
   margin: 0 0 .35rem;
 }
+.section-plans .plans-legal-intro,
+.section-plans .plans-legal-note {
+  font-style: italic;
+}
 .section-plans .plans-grid .plan-card {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -813,6 +817,68 @@ body.nav-lock { overflow: hidden; }
   display: flex;
   justify-content: center;
   margin-top: 2.25rem;
+}
+
+.ritual-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+.ritual-soon-kicker {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--dash);
+  margin: 0 0 1.35rem;
+  animation: ritualSoonPulse 3.2s var(--ease-soft) infinite;
+}
+.ritual-soon-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.65rem, 3.4vw, 2.35rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--ink);
+  margin: 0 0 1rem;
+}
+.ritual-soon-copy {
+  font-family: var(--font-editorial);
+  font-size: 1.22rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin: 0 0 1.15rem;
+}
+.ritual-soon-meta {
+  font-size: .78rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--dash);
+  margin: 0 0 1.75rem;
+}
+.ritual-soon-rule {
+  display: block;
+  width: 2.5rem;
+  height: 1px;
+  background: var(--dash);
+  margin: 0.35rem 0 1.5rem;
+  opacity: .7;
+}
+.ritual-soon-cta {
+  min-width: 12rem;
+}
+.ritual-hero--soon {
+  min-height: calc(100svh - 4rem);
+  display: flex;
+  align-items: center;
+  padding-bottom: 4.5rem;
+}
+@keyframes ritualSoonPulse {
+  0%, 100% { opacity: .42; }
+  50% { opacity: 1; }
 }
 
 /* ── TIENDA CARTA HEADER (LATERAL IZQUIERDO) ── */

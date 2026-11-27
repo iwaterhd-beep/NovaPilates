@@ -60,8 +60,13 @@ function renderMembershipConditions(grid) {
     legal.className = 'plans-legal';
     grid.insertAdjacentElement('afterend', legal);
   }
+  const intro = typeof NOVA_MEMBERSHIP_CONDITIONS_INTRO !== 'undefined' ? NOVA_MEMBERSHIP_CONDITIONS_INTRO : '';
   const lines = (typeof NOVA_MEMBERSHIP_CONDITIONS !== 'undefined' && NOVA_MEMBERSHIP_CONDITIONS) || [];
-  legal.innerHTML = lines.map((line) => `<p>${escHome(line)}</p>`).join('');
+  const note = typeof NOVA_DIARIO_NOTE !== 'undefined' ? NOVA_DIARIO_NOTE : '';
+  legal.innerHTML =
+    (intro ? `<p class="plans-legal-intro">${escHome(intro)}</p>` : '') +
+    lines.map((line) => `<p>${escHome(line)}</p>`).join('') +
+    (note ? `<p class="plans-legal-note">${escHome(note)}</p>` : '');
 }
 
 function ensureStudioInviteModal() {
@@ -127,69 +132,10 @@ window.closeStudioInviteModal = function() {
   }, 250);
 };
 
-/* ── NŌVA RITUAL CARTA ── */
-const RITUAL_CARTA_PRODUCTS = [
-  {
-    id: 'ritual-botella',
-    title: 'Botella NŌVA Acero',
-    category: 'Accesorios & Hidratación',
-    description: 'Botella térmica de acero inoxidable de doble pared. Mantiene tu infusión o agua fría durante toda tu sesión de práctica.',
-    price: 28,
-    img: '/assets/shop/botella-nova.png'
-  },
-  {
-    id: 'ritual-tote',
-    title: 'Tote Bag NŌVA Studio',
-    category: 'Accesorios',
-    description: 'Bolsa de algodón orgánico reforzado con compartimento interior para toalla, botella y esenciales de entrenamiento.',
-    price: 32,
-    img: '/assets/shop/tote-studio.png'
-  },
-  {
-    id: 'ritual-camiseta',
-    title: 'Camiseta Técnica Suave',
-    category: 'Textil & Movimiento',
-    description: 'Tejido transpirable con tacto segunda piel, corte ergonómico diseñado para fluir en Reformer, suelo y yoga.',
-    price: 35,
-    img: '/assets/shop/camiseta-tecnica.png'
-  },
-  {
-    id: 'ritual-bandas',
-    title: 'Set de Bandas Elásticas',
-    category: 'Movimiento Consciente',
-    description: 'Pack de bandas textiles antideslizantes de tres intensidades para complementar tus clases de Barre y Sculpt.',
-    price: 22,
-    img: '/assets/shop/banda-resistencia.png'
-  }
-];
-
-function renderHomeRitualCarta(grid) {
-  if (!grid) return;
-  grid.innerHTML = RITUAL_CARTA_PRODUCTS.map((p) => `
-    <article class="shop-card">
-      <div class="shop-card-media">
-        <img class="shop-card-img" src="${p.img}" alt="${escHome(p.title)}" onerror="this.src='/assets/branding/logo-circulo-nova.png'" loading="lazy" />
-      </div>
-      <div class="shop-card-body">
-        <span class="shop-card-tag">${escHome(p.category)}</span>
-        <h3 class="shop-card-title">${escHome(p.title)}</h3>
-        <p class="shop-card-price">${p.price} €</p>
-        <span class="shop-card-carta-note">Disponible en el estudio</span>
-      </div>
-    </article>
-  `).join('');
-}
-
 async function loadPublicPlans() {
   const grid = document.getElementById('plansGrid');
   if (!grid) return;
   renderHomePlans(grid, NOVA_MEMBERSHIPS);
-}
-
-async function loadHomeMerch() {
-  const grid = document.getElementById('homeShopGrid');
-  if (!grid) return;
-  renderHomeRitualCarta(grid);
 }
 
 function initScrollNav() {
@@ -387,7 +333,7 @@ async function loadHomeSections() {
     const response = await fetch('sections/home_zen.html');
     if (!response.ok) throw new Error('No se pudo cargar la home.');
     root.innerHTML = await response.text();
-    await Promise.all([loadPublicPlans(), loadHomeMerch()]);
+    await loadPublicPlans();
     initScrollNav();
     initHeroMotion();
     initHeroVideo();
