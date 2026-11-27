@@ -16,8 +16,8 @@ function renderBonosCatalog() {
       : `${Number.isInteger(Number(p.precio)) ? String(p.precio) : Number(p.precio).toFixed(2).replace('.', ',')} €`;
     return `
       <article class="card plan-card ${isPriority ? 'plan-card--priority' : ''}" data-plan-key="${escBonos(p.id)}">
-        <div>
-          ${isPriority ? '<span class="plan-badge">La más completa</span>' : ''}
+        <div class="plan-card-main">
+          ${isPriority ? '<span class="plan-badge">La más completa</span>' : '<span class="plan-badge plan-badge--ghost" aria-hidden="true"></span>'}
           <p class="plan-tag">${escBonos(p.web_tag)}</p>
           <h3 class="plan-title">${escBonos(p.nombre)}</h3>
           <p class="plan-price">${escBonos(priceFormatted)}<span class="plan-period">${escBonos(p.periodo_label || '')}</span></p>
@@ -38,13 +38,9 @@ function renderBonosCatalog() {
     legal.className = 'plans-legal';
     grid.insertAdjacentElement('afterend', legal);
   }
-  const intro = typeof NOVA_MEMBERSHIP_CONDITIONS_INTRO !== 'undefined' ? NOVA_MEMBERSHIP_CONDITIONS_INTRO : '';
-  const lines = (typeof NOVA_MEMBERSHIP_CONDITIONS !== 'undefined' && NOVA_MEMBERSHIP_CONDITIONS) || [];
-  const note = typeof NOVA_DIARIO_NOTE !== 'undefined' ? NOVA_DIARIO_NOTE : '';
-  legal.innerHTML =
-    (intro ? `<p class="plans-legal-intro">${escBonos(intro)}</p>` : '') +
-    lines.map((line) => `<p>${escBonos(line)}</p>`).join('') +
-    (note ? `<p class="plans-legal-note">${escBonos(note)}</p>` : '');
+  legal.innerHTML = typeof novaPlansLegalHTML === 'function'
+    ? novaPlansLegalHTML(escBonos)
+    : '';
 }
 
 function ensureStudioInviteModal() {

@@ -10,12 +10,11 @@ const NOVA_MEMBERSHIPS = [
     precio: 14,
     periodo_label: '/ clase',
     lema: 'Acceso a una clase de la disciplina que elijas.',
+    cta: 'Elegir clase suelta',
     highlights: [
-      'Sin restricción de horarios, sujeto a disponibilidad',
-      'Reserva para una fecha y hora determinadas',
-      'Puedes modificar la reserva con un mínimo de 24 horas de antelación',
-      'Sin compromiso ni renovación automática',
-      'Si no asistes, el bono queda consumido'
+      'Una clase, la disciplina que elijas',
+      'Cualquier horario, según disponibilidad',
+      'Cambios con 24 h de antelación'
     ]
   },
   {
@@ -26,8 +25,9 @@ const NOVA_MEMBERSHIPS = [
     periodo_label: '/ 28 días',
     lema: '8 clases por ciclo (2 por semana).',
     highlights: [
-      'Sin restricción de horarios',
-      'Acceso a las diferentes disciplinas'
+      'Sin límite de horario',
+      'Todas las disciplinas del estudio',
+      'Sin permanencia'
     ]
   },
   {
@@ -39,21 +39,35 @@ const NOVA_MEMBERSHIPS = [
     is_priority: true,
     lema: '20 clases por ciclo (hasta 5 por semana).',
     highlights: [
-      'Sin restricción de horarios',
-      'Acceso a todas las disciplinas',
-      'Experiencia NŌVA completa: talleres, eventos, regalos, productos, sorteos y beneficios exclusivos'
+      'Sin límite de horario ni disciplina',
+      'Talleres, eventos y beneficios NŌVA',
+      'La experiencia más completa'
     ]
   }
 ];
 
-const NOVA_MEMBERSHIP_CONDITIONS_INTRO = 'Aplicables a las membresías Essential y Priority:';
+const NOVA_MEMBERSHIP_CONDITIONS_INTRO = 'Essential y Priority';
 const NOVA_MEMBERSHIP_CONDITIONS = [
-  'Validez: 28 días desde la activación.',
-  'Sin permanencia.',
-  'Pago flexible: domiciliación bancaria con renovación automática cada 28 días o pago presencial en recepción, sin renovación automática.',
-  'La renovación automática puede cancelarse antes del siguiente cobro.'
+  'Validez de 28 días desde la activación. Sin permanencia.',
+  'Pago con domiciliación (renovación cada 28 días) o en recepción, sin renovación.',
+  'Puedes cancelar la renovación automática antes del siguiente cobro.'
 ];
-const NOVA_DIARIO_NOTE = 'El Bono Diario se rige por sus propias condiciones de reserva y caducidad.';
+const NOVA_DIARIO_NOTE = 'Bono Diario: reserva una fecha concreta. Si no asistes, queda consumido. Sin renovación.';
+
+function novaPlansLegalHTML(esc) {
+  const escape = typeof esc === 'function' ? esc : (s) => String(s ?? '');
+  const intro = NOVA_MEMBERSHIP_CONDITIONS_INTRO || '';
+  const lines = NOVA_MEMBERSHIP_CONDITIONS || [];
+  const note = NOVA_DIARIO_NOTE || '';
+  return `
+    <div class="plans-legal-grid">
+      <div class="plans-legal-block">
+        ${intro ? `<p class="plans-legal-kicker">${escape(intro)}</p>` : ''}
+        <ul class="plans-legal-list">${lines.map((line) => `<li>${escape(line)}</li>`).join('')}</ul>
+      </div>
+      ${note ? `<p class="plans-legal-note">${escape(note)}</p>` : ''}
+    </div>`;
+}
 
 function closeNovaNav() {
   const nav = document.querySelector('.nav');

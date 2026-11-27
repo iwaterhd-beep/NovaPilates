@@ -32,8 +32,8 @@ function renderHomePlans(grid, plans) {
       const isPriority = !!p.is_priority;
       return `
       <article class="card plan-card ${isPriority ? 'plan-card--priority' : ''}" data-plan-key="${escHome(p.id)}">
-        <div>
-          ${isPriority ? '<span class="plan-badge">La más completa</span>' : ''}
+        <div class="plan-card-main">
+          ${isPriority ? '<span class="plan-badge">La más completa</span>' : '<span class="plan-badge plan-badge--ghost" aria-hidden="true"></span>'}
           <p class="plan-tag">${escHome(p.web_tag)}</p>
           <h3 class="plan-title">${escHome(p.nombre)}</h3>
           <p class="plan-price">${escHome(formatPlanPrice(p))}<span class="plan-period">${escHome(p.periodo_label || 'al mes')}</span></p>
@@ -60,13 +60,9 @@ function renderMembershipConditions(grid) {
     legal.className = 'plans-legal';
     grid.insertAdjacentElement('afterend', legal);
   }
-  const intro = typeof NOVA_MEMBERSHIP_CONDITIONS_INTRO !== 'undefined' ? NOVA_MEMBERSHIP_CONDITIONS_INTRO : '';
-  const lines = (typeof NOVA_MEMBERSHIP_CONDITIONS !== 'undefined' && NOVA_MEMBERSHIP_CONDITIONS) || [];
-  const note = typeof NOVA_DIARIO_NOTE !== 'undefined' ? NOVA_DIARIO_NOTE : '';
-  legal.innerHTML =
-    (intro ? `<p class="plans-legal-intro">${escHome(intro)}</p>` : '') +
-    lines.map((line) => `<p>${escHome(line)}</p>`).join('') +
-    (note ? `<p class="plans-legal-note">${escHome(note)}</p>` : '');
+  legal.innerHTML = typeof novaPlansLegalHTML === 'function'
+    ? novaPlansLegalHTML(escHome)
+    : '';
 }
 
 function ensureStudioInviteModal() {
