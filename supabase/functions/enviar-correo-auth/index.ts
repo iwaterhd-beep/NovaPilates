@@ -7,11 +7,17 @@ const LOGO_URL = `${SITE_URL}/assets/branding/logo-circulo-nova.png`;
 const LOGIN_URL = `${SITE_URL}/login.html`;
 
 function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return Array.from(String(value || ""))
+    .map((ch) => {
+      const c = ch.codePointAt(0) || 0;
+      if (ch === "&") return "&amp;";
+      if (ch === "<") return "&lt;";
+      if (ch === ">") return "&gt;";
+      if (ch === '"') return "&quot;";
+      if (c === 10 || c === 13 || c === 9 || (c >= 32 && c <= 126)) return ch;
+      return `&#${c};`;
+    })
+    .join("");
 }
 
 function confirmationUrl(emailData: {
@@ -19,16 +25,12 @@ function confirmationUrl(emailData: {
   email_action_type: string;
   redirect_to: string;
 }): string {
-  const redirect =
-    emailData.redirect_to && emailData.redirect_to.startsWith("http")
-      ? emailData.redirect_to
-      : `${LOGIN_URL}?reset=true`;
   const params = new URLSearchParams({
-    token: emailData.token_hash,
-    type: emailData.email_action_type,
-    redirect_to: redirect,
+    reset: "true",
+    token_hash: emailData.token_hash || "",
+    type: emailData.email_action_type || "recovery",
   });
-  return `https://${PROJECT_REF}.supabase.co/auth/v1/verify?${params.toString()}`;
+  return `${LOGIN_URL}?${params.toString()}`;
 }
 
 function copyFor(action: string, nombre: string): { subject: string; lead: string; cta: string } {
@@ -92,6 +94,10 @@ function buildHtml(opts: {
     : "";
   return `<!DOCTYPE html>
 <html lang="es">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta charset="utf-8" />
+</head>
 <body style="margin:0;padding:0;background-color:#e8e2d8;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#e8e2d8;">
     <tr>

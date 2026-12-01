@@ -26,11 +26,17 @@ function corsFor(req: Request): Record<string, string> {
 }
 
 function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return Array.from(String(value || ""))
+    .map((ch) => {
+      const c = ch.codePointAt(0) || 0;
+      if (ch === "&") return "&amp;";
+      if (ch === "<") return "&lt;";
+      if (ch === ">") return "&gt;";
+      if (ch === '"') return "&quot;";
+      if (c === 10 || c === 13 || c === 9 || (c >= 32 && c <= 126)) return ch;
+      return `&#${c};`;
+    })
+    .join("");
 }
 
 function buildWelcomeHtml(nombre: string): string {

@@ -27,11 +27,25 @@ function corsFor(req: Request): Record<string, string> {
 }
 
 function escapeHtml(value: string): string {
-  return String(value || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return Array.from(String(value || ""))
+    .map((ch) => {
+      const c = ch.codePointAt(0) || 0;
+      if (ch === "&") return "&amp;";
+      if (ch === "<") return "&lt;";
+      if (ch === ">") return "&gt;";
+      if (ch === '"') return "&quot;";
+      if (c === 10 || c === 13 || c === 9 || (c >= 32 && c <= 126)) return ch;
+      return `&#${c};`;
+    })
+    .join("");
+}
+
+function emailParagraphs(value: string): string {
+  return escapeHtml(value)
+    .replace(/\r\n/g, "\n")
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/\n/g, "<br />"))
+    .join("<br /><br />");
 }
 
 function firstName(nombre: string): string {
@@ -68,6 +82,10 @@ function layout(opts: {
 
   return `<!DOCTYPE html>
 <html lang="es">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta charset="utf-8" />
+</head>
 <body style="margin:0;padding:0;background-color:#e8e2d8;-webkit-text-size-adjust:100%;">
   <div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(opts.preheader)}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#e8e2d8;">
@@ -76,7 +94,7 @@ function layout(opts: {
         <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#f7f3ec;">
           <tr>
             <td align="center" style="padding:40px 32px 12px;">
-              <img src="${LOGO_URL}" alt="NŌVA" width="96" style="display:block;border:0;max-width:96px;" />
+              <img src="${LOGO_URL}" alt="${escapeHtml("NŌVA")}" width="96" style="display:block;border:0;max-width:96px;" />
             </td>
           </tr>
           <tr>
@@ -90,8 +108,8 @@ function layout(opts: {
             </td>
           </tr>
           <tr>
-            <td align="center" style="padding:0 40px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#4a453f;white-space:pre-line;">
-              ${escapeHtml(opts.lead)}
+            <td align="center" style="padding:0 40px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#4a453f;">
+              ${emailParagraphs(opts.lead)}
             </td>
           </tr>
           ${bulletsBlock}
@@ -99,25 +117,25 @@ function layout(opts: {
           ${cta}
           <tr>
             <td align="center" style="padding:28px 32px 12px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.6;color:#2c2c2c;">
-              Un abrazo,<br />El equipo de NŌVA
+              ${escapeHtml("Un abrazo,")}<br />${escapeHtml("El equipo de NŌVA")}
             </td>
           </tr>
           <tr>
             <td style="padding:0;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ebe4d8;">
                 <tr>
-                  <td align="center" style="padding:24px 24px 6px;font-family:Georgia,'Times New Roman',serif;font-size:16px;letter-spacing:.1em;color:#1a1a1a;">NŌVA</td>
+                  <td align="center" style="padding:24px 24px 6px;font-family:Georgia,'Times New Roman',serif;font-size:16px;letter-spacing:.1em;color:#1a1a1a;">${escapeHtml("NŌVA")}</td>
                 </tr>
                 <tr>
                   <td align="center" style="padding:0 24px 12px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b645c;">
-                    Av. José Rodríguez de la Borbolla Camoyán, 10 · Dos Hermanas
+                    ${escapeHtml("Av. José Rodríguez de la Borbolla Camoyán, 10 · Dos Hermanas")}
                   </td>
                 </tr>
                 <tr>
                   <td align="center" style="padding:0 24px 24px;font-family:Arial,Helvetica,sans-serif;font-size:13px;">
                     <a href="${INSTAGRAM}" style="color:#4a453f;text-decoration:none;">Instagram</a>
                     <span style="color:#c4b8a8;"> · </span>
-                    <a href="${MAPS_URL}" style="color:#4a453f;text-decoration:none;">Cómo llegar</a>
+                    <a href="${MAPS_URL}" style="color:#4a453f;text-decoration:none;">${escapeHtml("Cómo llegar")}</a>
                     <span style="color:#c4b8a8;"> · </span>
                     <a href="${LOGIN_URL}" style="color:#4a453f;text-decoration:none;">Portal</a>
                   </td>

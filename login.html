@@ -253,7 +253,7 @@
       try {
         showPageSpinner(true);
         const { error } = await novaSupabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/login.html?reset=true`
+          redirectTo: 'https://novapilatestudios.com/login.html?reset=true'
         });
         if (error) throw error;
         showMsg('Si el correo existe, recibirás un enlace para restablecer la contraseña.', 'success');
@@ -300,14 +300,51 @@
       }
     });
 
-    if (new URLSearchParams(location.search).get('reset') === 'true') {
-      firstActivationMode = false;
-      showPanel('reset');
-      showMsg('Introduce tu nueva contraseña.', 'success');
-    }
-    if (new URLSearchParams(location.search).get('cuenta') === 'inactiva') {
-      showMsg('Esta cuenta está desactivada. Habla con recepción.', 'error');
-    }
+    (async function consumeRecoveryLink() {
+      const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      const search = new URLSearchParams(location.search);
+      const hashError = hash.get('error_description') || hash.get('error_code') || hash.get('error');
+      if (hashError) {
+        showPanel('recover');
+        showMsg('Este enlace ya no vale o ha caducado. Pide uno nuevo con Recuperar.', 'error');
+        history.replaceState(null, '', '/login.html');
+        return;
+      }
+      const tokenHash = search.get('token_hash');
+      const type = search.get('type') || 'recovery';
+      if (tokenHash) {
+        try {
+          if (typeof showPageSpinner === 'function') showPageSpinner(true);
+          const otpType = type === 'email_change_new' ? 'email_change' : type;
+          const { error } = await novaSupabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: otpType
+          });
+          if (error) throw error;
+          firstActivationMode = type === 'invite' || type === 'signup';
+          showPanel('reset');
+          showMsg('Elige tu contraseña para entrar al portal.', 'success');
+          history.replaceState(null, '', '/login.html?reset=true');
+        } catch (err) {
+          showPanel('recover');
+          showMsg('Este enlace ya no vale. Pide uno nuevo con Recuperar.', 'error');
+        } finally {
+          if (typeof showPageSpinner === 'function') showPageSpinner(false);
+        }
+        return;
+      }
+      if (search.get('reset') === 'true') {
+        const { data: { session } } = await novaSupabase.auth.getSession();
+        if (session) {
+          firstActivationMode = false;
+          showPanel('reset');
+          showMsg('Introduce tu nueva contraseña.', 'success');
+        }
+      }
+      if (search.get('cuenta') === 'inactiva') {
+        showMsg('Esta cuenta está desactivada. Habla con recepción.', 'error');
+      }
+    })();
   </script>
 </body>
 </html>
