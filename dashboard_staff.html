@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
   <link rel="stylesheet" href="portal.css?v=58" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-tpv-print">
+<body class="portal-app" data-panel-build="2026-12-01-tpv-mostrador">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -145,7 +145,10 @@
             <div class="tpv-zone tpv-zone-client">
               <div class="tpv-client-head">
                 <div class="card-label" style="margin-bottom:0;">Cliente</div>
-                <button class="btn btn-outline btn-sm" type="button" id="tpvAbrirNuevoClienteBtn">Nuevo cliente</button>
+                <div style="display:flex;flex-wrap:wrap;gap:.4rem;">
+                  <button class="btn btn-outline btn-sm" type="button" id="tpvMostradorBtn">Mostrador</button>
+                  <button class="btn btn-outline btn-sm" type="button" id="tpvAbrirNuevoClienteBtn">Nuevo cliente</button>
+                </div>
               </div>
               <div class="tpv-client-fields">
                 <input class="form-input" id="tpvClientSearch" placeholder="Escribe al menos 2 caracteres: nombre, email, teléfono o DNI…" autocomplete="off" />
@@ -1514,6 +1517,7 @@
     }
 
     const TPV_BONO_LOGO_DEFAULT = '/assets/branding/logo-bono-tile.jpg?v=4';
+    const TPV_MOSTRADOR_EMAIL = 'mostrador@novapilatestudios.com';
     const TPV_LOGO_PRINT = `${location.origin}/assets/branding/logo-isotipo.svg`;
     const FACTURACION_PATCH = 'supabase_patch_facturacion.sql';
     const FACTURACION_DEFAULTS = {
@@ -1749,6 +1753,7 @@
       tiposBono: [],
       tiposBonoAll: [],
       selectedCliente: null,
+      tpvMostrador: null,
       lastTicket: null,
       tpvPrintWin: null,
       editingTipoBonoId: null,
@@ -2713,8 +2718,12 @@
         const sel = cols.join(',');
         const r = await novaSupabase.from('perfiles').select(sel).order('nombre');
         if (!r.error) {
-          const hidden = new Set(['svqdv.contacto@gmail.com']);
-          return (r.data || []).filter((p) => !hidden.has(String(p.email || '').toLowerCase()));
+          const hidden = new Set(['svqdv.contacto@gmail.com', TPV_MOSTRADOR_EMAIL]);
+          return (r.data || []).filter((p) => {
+            const em = String(p.email || '').toLowerCase();
+            if (em === TPV_MOSTRADOR_EMAIL) appState.tpvMostrador = p;
+            return !hidden.has(em);
+          });
         }
         const missing = parseColumnaPerfilFalta(r.error.message);
         if (missing && cols.includes(missing)) {
@@ -2966,15 +2975,36 @@
       `).join('');
     }
 
+    function tpvEsMostrador(c) {
+      return String(c?.email || '').toLowerCase() === TPV_MOSTRADOR_EMAIL;
+    }
+
     function renderTpvSelectedClient() {
       const box = document.getElementById('tpvSelectedClient');
       const c = appState.selectedCliente;
       if (!c) {
         box.className = 'tpv-selected-strip empty-state';
-        box.innerHTML = '<p>Selecciona un cliente para cobrar.</p>';
+        box.innerHTML = '<p>Selecciona una clienta, o Mostrador para tienda sin ficha.</p>';
+        renderTpvBonos();
         return;
       }
       box.className = 'tpv-selected-strip';
+      if (tpvEsMostrador(c)) {
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;">
+            <div>
+              <div style="font-size:1rem;color:var(--color-cream)">Venta de mostrador</div>
+              <div style="font-size:.78rem;color:var(--color-muted)">Sin ficha. Solo productos de tienda, no membresías.</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;">
+              <span class="badge badge-accent">Mostrador</span>
+              <button type="button" class="btn btn-ghost btn-sm js-tpv-clear-client">Quitar</button>
+            </div>
+          </div>
+        `;
+        renderTpvBonos();
+        return;
+      }
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;">
           <div>
@@ -2989,6 +3019,43 @@
           </div>
         </div>
       `;
+      renderTpvBonos();
+    }
+
+    async function tpvSelectMostrador() {
+      let m = appState.tpvMostrador;
+      if (!m?.id) {
+        const { data: existing } = await novaSupabase
+          .from('perfiles')
+          .select('id,nombre,apellidos,email,rol,activo')
+          .eq('email', TPV_MOSTRADOR_EMAIL)
+          .maybeSingle();
+        m = existing || null;
+      }
+      if (!m?.id) {
+        const { error: creaErr } = await novaSupabase.rpc('admin_crear_usuario', {
+          p_email: TPV_MOSTRADOR_EMAIL,
+          p_password: '',
+          p_nombre: 'Mostrador',
+          p_rol: 'cliente'
+        });
+        if (creaErr && !/ya existe/i.test(creaErr.message || '')) throw creaErr;
+        const { data: created } = await novaSupabase
+          .from('perfiles')
+          .select('id,nombre,apellidos,email,rol,activo')
+          .eq('email', TPV_MOSTRADOR_EMAIL)
+          .maybeSingle();
+        m = created || null;
+      }
+      if (!m?.id) throw new Error('No se pudo abrir la venta de mostrador.');
+      appState.tpvMostrador = m;
+      appState.selectedCliente = m;
+      appState.tpvCart = (appState.tpvCart || []).filter((l) => l.kind !== 'bono');
+      renderTpvCart();
+      renderTpvSelectedClient();
+      const search = document.getElementById('tpvClientSearch');
+      if (search) search.value = '';
+      renderTpvClientResults('');
     }
 
     function tpvNewCartUid() {
@@ -3006,6 +3073,10 @@
     }
 
     function tpvAddBonoToCart(b) {
+      if (tpvEsMostrador(appState.selectedCliente)) {
+        toast('La venta de mostrador no admite membresías. Elige una clienta.', 'error');
+        return;
+      }
       const existingBono = (appState.tpvCart || []).find((l) => l.kind === 'bono');
       if (existingBono) {
         if (!window.confirm('El ticket ya tiene un bono. ¿Sustituirlo por este? (Solo puede quedar un bono activo por cliente.)')) {
@@ -3210,6 +3281,10 @@
         toast('Añade bonos o productos al ticket.', 'error');
         return;
       }
+      if (tpvEsMostrador(cliente) && cart.some((l) => l.kind === 'bono')) {
+        toast('En mostrador no se pueden vender membresías.', 'error');
+        return;
+      }
       for (const line of cart) {
         if (tpvLineImporte(line) <= 0) {
           toast('Revisa los importes: cada línea debe ser mayor que cero.', 'error');
@@ -3394,6 +3469,10 @@
 
     function renderTpvBonos() {
       const grid = document.getElementById('tpvBonosGrid');
+      if (tpvEsMostrador(appState.selectedCliente)) {
+        grid.innerHTML = '<p style="font-size:.78rem;color:var(--color-muted);">Mostrador: usa la columna de tienda. Las membresías van a una clienta con ficha.</p>';
+        return;
+      }
       if (!appState.tiposBono.length) {
         grid.innerHTML = '<p style="font-size:.78rem;color:var(--color-muted);">No hay tipos de bono activos.</p>';
         return;
@@ -6087,6 +6166,9 @@
     });
     document.getElementById('abrirNuevoClienteBtn').addEventListener('click', () => openNuevoClienteModal('usuarios'));
     document.getElementById('tpvAbrirNuevoClienteBtn').addEventListener('click', () => openNuevoClienteModal('tpv'));
+    document.getElementById('tpvMostradorBtn')?.addEventListener('click', () => {
+      tpvSelectMostrador().catch((err) => toast(err.message || 'No se pudo abrir mostrador', 'error'));
+    });
     document.getElementById('tpvAbrirCajaBtn')?.addEventListener('click', () => openAbrirCajaModal());
     document.getElementById('abrirNuevaClaseBtn')?.addEventListener('click', openNuevaClaseModal);
     document.getElementById('closeNuevaClaseModal')?.addEventListener('click', closeNuevaClaseModal);
