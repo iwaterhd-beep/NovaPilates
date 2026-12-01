@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=56" />
+  <link rel="stylesheet" href="portal.css?v=57" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-correos-estudio">
+<body class="portal-app" data-panel-build="2026-12-01-tpv-madrid">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -135,8 +135,9 @@
         <div class="page-header page-header--calendar">
           <div>
             <h1 class="page-title">TPV</h1>
-            <p class="page-subtitle">Busca a la clienta, toca bono o producto y cobra a la derecha.</p>
+            <p class="page-subtitle" id="tpvPageSubtitle">Busca a la clienta, toca bono o producto y cobra a la derecha.</p>
           </div>
+          <button class="btn btn-outline btn-sm" type="button" id="tpvAbrirCajaBtn">Abrir caja de hoy</button>
         </div>
 
         <div class="tpv-bar-layout">
@@ -1597,6 +1598,38 @@
       return `${Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
     }
 
+    function novaFechaMadrid(date = new Date()) {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Madrid',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(date);
+    }
+
+    function novaInicioDiaMadridIso(date = new Date()) {
+      const fecha = novaFechaMadrid(date);
+      for (const off of ['+01:00', '+02:00']) {
+        const d = new Date(`${fecha}T00:00:00${off}`);
+        const hour = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Europe/Madrid',
+          hour: '2-digit',
+          hourCycle: 'h23'
+        }).format(d);
+        if (novaFechaMadrid(d) === fecha && hour === '00') return d.toISOString();
+      }
+      return new Date(`${fecha}T00:00:00+01:00`).toISOString();
+    }
+
+    function novaFechaMadridLarga(date = new Date()) {
+      return new Intl.DateTimeFormat('es-ES', {
+        timeZone: 'Europe/Madrid',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      }).format(date);
+    }
+
     function syncCajaFabButtons() {
       const abrirBtn = document.getElementById('abrirCajaBtn');
       const cerrarBtn = document.getElementById('cerrarCajaBtn');
@@ -1623,6 +1656,12 @@
       if (dot) {
         dot.classList.toggle('is-open', estado === 'abierta');
         dot.classList.toggle('is-closed', estado === 'cerrada');
+      }
+      const tpvAbrir = document.getElementById('tpvAbrirCajaBtn');
+      if (tpvAbrir) {
+        tpvAbrir.hidden = estado === 'abierta';
+        tpvAbrir.disabled = estado === 'cerrada';
+        tpvAbrir.textContent = estado === 'cerrada' ? 'Caja de hoy cerrada' : 'Abrir caja de hoy';
       }
     }
 
@@ -3058,16 +3097,24 @@
         const { data: caja, error } = await novaSupabase
           .from('caja_diaria')
           .select('estado')
-          .eq('fecha', new Date().toISOString().slice(0, 10))
+          .eq('fecha', novaFechaMadrid())
           .maybeSingle();
         if (error) throw error;
         appState.cajaHoyAbierta = !!(caja && caja.estado === 'abierta');
+        const sub = document.getElementById('tpvPageSubtitle');
+        if (sub) {
+          sub.textContent = appState.cajaHoyAbierta
+            ? `${novaFechaMadridLarga()} · Caja abierta. Busca a la clienta, toca bono o producto y cobra a la derecha.`
+            : `${novaFechaMadridLarga()} · Caja no abierta. Ábrela arriba antes de cobrar.`;
+        }
         if (appState.cajaHoyAbierta) {
           hint.hidden = true;
           hint.textContent = '';
         } else {
           hint.hidden = false;
-          hint.textContent = caja ? 'Caja de hoy cerrada. Abre caja en Finanzas antes de cobrar (o confirma al cobrar).' : 'Caja de hoy no abierta. Ábrela en Finanzas antes de cobrar.';
+          hint.textContent = caja
+            ? 'Caja de hoy cerrada. No cobres más hasta mañana, o pide a administración si fue un error.'
+            : 'Caja de hoy no abierta. Pulsa «Abrir caja de hoy» arriba.';
         }
       } catch {
         appState.cajaHoyAbierta = null;
@@ -5298,9 +5345,7 @@
     }
 
     async function loadFinanzas() {
-      const inicioDia = new Date();
-      inicioDia.setHours(0, 0, 0, 0);
-      const inicioIso = inicioDia.toISOString();
+      const inicioIso = novaInicioDiaMadridIso();
 
       let hoy = [];
       let list = [];
@@ -5346,7 +5391,7 @@
       if (elVales) elVales.textContent = fmtEuro(vales);
 
       try {
-        const hoyFecha = new Date().toISOString().slice(0, 10);
+        const hoyFecha = novaFechaMadrid();
         const [{ data: caja, error: cajaErr }, { data: cajaAnt }] = await Promise.all([
           novaSupabase.from('caja_diaria').select('*').eq('fecha', hoyFecha).maybeSingle(),
           novaSupabase
@@ -6006,6 +6051,7 @@
     });
     document.getElementById('abrirNuevoClienteBtn').addEventListener('click', () => openNuevoClienteModal('usuarios'));
     document.getElementById('tpvAbrirNuevoClienteBtn').addEventListener('click', () => openNuevoClienteModal('tpv'));
+    document.getElementById('tpvAbrirCajaBtn')?.addEventListener('click', () => openAbrirCajaModal());
     document.getElementById('abrirNuevaClaseBtn')?.addEventListener('click', openNuevaClaseModal);
     document.getElementById('closeNuevaClaseModal')?.addEventListener('click', closeNuevaClaseModal);
     document.getElementById('cancelNuevaClaseBtn')?.addEventListener('click', closeNuevaClaseModal);
