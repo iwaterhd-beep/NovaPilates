@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=58" />
+  <link rel="stylesheet" href="portal.css?v=59" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-tpv-mostrador">
+<body class="portal-app" data-panel-build="2026-12-01-tpv-cambio">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -1402,6 +1402,12 @@
             <dd id="tpvCobroConfirmValeInfo">—</dd>
           </div>
         </dl>
+        <div id="tpvCobroEfectivoRow" hidden>
+          <label class="form-label" for="tpvCobroEntrega">Entrega en efectivo</label>
+          <input class="form-input" id="tpvCobroEntrega" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20" />
+          <div class="tpv-cambio-chips" id="tpvCobroEntregaChips"></div>
+          <p class="tpv-cambio-line">Cambio: <strong id="tpvCobroCambio">—</strong></p>
+        </div>
         <p class="tpv-cobro-warn" id="tpvCobroConfirmWarn" hidden>La caja de hoy no está abierta. Puedes cobrar igualmente, pero conviene abrir caja en Finanzas.</p>
         <label class="tpv-print-on-sale" for="tpvPrintOnSale">
           <input type="checkbox" id="tpvPrintOnSale" checked />
@@ -2581,9 +2587,32 @@
       if (resolve) resolve(Boolean(result));
     }
 
-    function openTpvCobroConfirmModal({ clienteNombre, metodo, totalFmt, lineasCount, cajaCerrada, valeInfo }) {
+    function tpvRefreshCambioUi() {
+      const total = Number(appState.tpvCobroTotal || 0);
+      const out = document.getElementById('tpvCobroCambio');
+      const raw = String(document.getElementById('tpvCobroEntrega')?.value || '').trim().replace(',', '.');
+      const entrega = raw === '' ? NaN : Number(raw);
+      if (!out) return;
+      if (!Number.isFinite(entrega) || entrega <= 0) {
+        out.textContent = '—';
+        out.style.color = '';
+        appState.tpvCobroEntrega = null;
+        appState.tpvCobroCambio = null;
+        return;
+      }
+      const cambio = Math.round((entrega - total) * 100) / 100;
+      appState.tpvCobroEntrega = entrega;
+      appState.tpvCobroCambio = cambio;
+      out.textContent = cambio < 0 ? `Faltan ${tpvFmtEur(-cambio)}` : tpvFmtEur(cambio);
+      out.style.color = cambio < 0 ? 'var(--color-danger, #e5484d)' : '';
+    }
+
+    function openTpvCobroConfirmModal({ clienteNombre, metodo, metodoKey, total, totalFmt, lineasCount, cajaCerrada, valeInfo }) {
       return new Promise((resolve) => {
         tpvCobroConfirmResolver = resolve;
+        appState.tpvCobroTotal = Number(total || 0);
+        appState.tpvCobroEntrega = null;
+        appState.tpvCobroCambio = null;
         const lead = document.getElementById('tpvCobroConfirmLead');
         const elCliente = document.getElementById('tpvCobroConfirmCliente');
         const elMetodo = document.getElementById('tpvCobroConfirmMetodo');
@@ -2593,6 +2622,9 @@
         const valeRow = document.getElementById('tpvCobroConfirmValeRow');
         const valeInfoEl = document.getElementById('tpvCobroConfirmValeInfo');
         const confirmBtn = document.getElementById('confirmTpvCobroConfirmBtn');
+        const cashRow = document.getElementById('tpvCobroEfectivoRow');
+        const entrega = document.getElementById('tpvCobroEntrega');
+        const chips = document.getElementById('tpvCobroEntregaChips');
         if (lead) lead.textContent = `¿Cobrar ${totalFmt} en ${metodo}?`;
         if (elCliente) elCliente.textContent = clienteNombre || '—';
         if (elMetodo) elMetodo.textContent = metodo || '—';
@@ -2604,8 +2636,20 @@
         if (confirmBtn) confirmBtn.textContent = cajaCerrada ? 'Cobrar de todas formas' : 'Cobrar';
         const printOn = document.getElementById('tpvPrintOnSale');
         if (printOn) printOn.checked = localStorage.getItem('nova_tpv_print_on_sale') !== '0';
+        const esEfectivo = metodoKey === 'efectivo';
+        if (cashRow) cashRow.hidden = !esEfectivo;
+        if (entrega) entrega.value = '';
+        if (chips) {
+          const t = Number(total || 0);
+          const presets = [t, 5, 10, 20, 50].filter((n, i, a) => n > 0 && a.indexOf(n) === i);
+          chips.innerHTML = presets.map((n) =>
+            `<button type="button" class="btn btn-ghost btn-sm js-tpv-entrega" data-importe="${n}">${n === t ? 'Exacto' : tpvFmtEur(n)}</button>`
+          ).join('');
+        }
+        tpvRefreshCambioUi();
         document.getElementById('tpvCobroConfirmModal')?.classList.add('open');
-        confirmBtn?.focus();
+        if (esEfectivo) entrega?.focus();
+        else confirmBtn?.focus();
       });
     }
 
@@ -2986,6 +3030,7 @@
         box.className = 'tpv-selected-strip empty-state';
         box.innerHTML = '<p>Selecciona una clienta, o Mostrador para tienda sin ficha.</p>';
         renderTpvBonos();
+        tpvSyncPayButtons();
         return;
       }
       box.className = 'tpv-selected-strip';
@@ -3003,6 +3048,7 @@
           </div>
         `;
         renderTpvBonos();
+        tpvSyncPayButtons();
         return;
       }
       box.innerHTML = `
@@ -3020,6 +3066,7 @@
         </div>
       `;
       renderTpvBonos();
+      tpvSyncPayButtons();
     }
 
     async function tpvSelectMostrador() {
@@ -3118,11 +3165,26 @@
       renderTpvCart();
     }
 
-    function tpvSetPayButtonsDisabled(disabled) {
-      ['tpvCobrarEfectivo', 'tpvCobrarTarjeta', 'tpvCobrarTransferencia', 'tpvCobrarVale', 'tpvVaciarCarrito'].forEach((id) => {
+    function tpvSyncPayButtons() {
+      if (appState.tpvCobrando) return;
+      const ready = !!(appState.selectedCliente && (appState.tpvCart || []).length);
+      ['tpvCobrarEfectivo', 'tpvCobrarTarjeta', 'tpvCobrarTransferencia', 'tpvCobrarVale'].forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.disabled = !!disabled;
+        if (el) el.disabled = !ready;
       });
+      const vaciar = document.getElementById('tpvVaciarCarrito');
+      if (vaciar) vaciar.disabled = !(appState.tpvCart || []).length;
+    }
+
+    function tpvSetPayButtonsDisabled(disabled) {
+      if (disabled) {
+        ['tpvCobrarEfectivo', 'tpvCobrarTarjeta', 'tpvCobrarTransferencia', 'tpvCobrarVale', 'tpvVaciarCarrito'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = true;
+        });
+        return;
+      }
+      tpvSyncPayButtons();
     }
 
     function tpvUpdateCartTotal() {
@@ -3140,6 +3202,7 @@
       if (!cart.length) {
         list.innerHTML = '<p class="tpv-cart-empty">Toca bonos o productos para añadir líneas al ticket.</p>';
         tpvUpdateCartTotal();
+        tpvSyncPayButtons();
         return;
       }
       list.innerHTML = cart.map((line) => {
@@ -3167,6 +3230,7 @@
         </div>`;
       }).join('');
       tpvUpdateCartTotal();
+      tpvSyncPayButtons();
     }
 
     async function tpvRefreshCajaHint() {
@@ -3315,14 +3379,18 @@
         valeInfo = `Código ${consulta.codigo} · Saldo ${tpvFmtEur(consulta.saldo)}`;
       }
       const okPay = await openTpvCobroConfirmModal({
-        clienteNombre: nombreClienteDisplay(cliente),
+        clienteNombre: tpvEsMostrador(cliente) ? 'Mostrador' : nombreClienteDisplay(cliente),
         metodo: tpvMetodoLabel(metodoPago),
+        metodoKey: metodoPago,
+        total,
         totalFmt,
         lineasCount: cart.length,
         cajaCerrada,
         valeInfo
       });
       if (!okPay) return;
+      const cobroEntrega = metodoPago === 'efectivo' ? appState.tpvCobroEntrega : null;
+      const cobroCambio = metodoPago === 'efectivo' ? appState.tpvCobroCambio : null;
 
       const notaGlobal = document.getElementById('tpvNota').value.trim() || null;
       const cartSnapshot = cart.map((l) => ({ ...l }));
@@ -3411,6 +3479,8 @@
           cobroId: data?.cobro_id || null,
           transaccionIds: txIds,
           valeCodigo: metodoPago === 'vale' ? valeCodigo : null,
+          entregado: cobroEntrega,
+          cambio: cobroCambio,
           valeRestante: metodoPago === 'vale' ? Number(data?.vale_restante ?? 0) : null,
           esBono: cartSnapshot.some((l) => l.kind === 'bono')
         };
@@ -3825,6 +3895,8 @@
   <p class="iva">Factura simplificada. IVA incluido.</p>
   <div class="sep"></div>
   <div class="row"><span class="k">Pago</span><span>${escHtml(metodo)}</span></div>
+  ${t.entregado != null ? `<div class="row"><span class="k">Entrega</span><span>${tpvFmtEur(t.entregado)}</span></div>` : ''}
+  ${t.cambio != null && t.cambio >= 0 ? `<div class="row"><span class="k">Cambio</span><span>${tpvFmtEur(t.cambio)}</span></div>` : ''}
   ${t.valeCodigo ? `<div class="row"><span class="k">Ticket regalo</span><span>${escHtml(t.valeCodigo)} · resto ${tpvFmtEur(t.valeRestante)}</span></div>` : ''}
   ${t.nota ? `<div class="row"><span class="k">Nota</span><span>${escHtml(t.nota)}</span></div>` : ''}
   <div class="sep"></div>
@@ -6092,6 +6164,14 @@
     document.getElementById('closeTpvCobroConfirmModal')?.addEventListener('click', () => closeTpvCobroConfirmModal(false));
     document.getElementById('cancelTpvCobroConfirmBtn')?.addEventListener('click', () => closeTpvCobroConfirmModal(false));
     document.getElementById('confirmTpvCobroConfirmBtn')?.addEventListener('click', () => {
+      const cashRow = document.getElementById('tpvCobroEfectivoRow');
+      if (cashRow && !cashRow.hidden) {
+        tpvRefreshCambioUi();
+        if (appState.tpvCobroEntrega != null && appState.tpvCobroCambio < 0) {
+          toast('La entrega es menor que el total.', 'error');
+          return;
+        }
+      }
       const printOn = document.getElementById('tpvPrintOnSale')?.checked !== false;
       try { localStorage.setItem('nova_tpv_print_on_sale', printOn ? '1' : '0'); } catch (_) {}
       appState.tpvPrintWin = null;
@@ -6101,6 +6181,14 @@
         if (!w) toast('Permite ventanas emergentes para imprimir el ticket.', 'info');
       }
       closeTpvCobroConfirmModal(true);
+    });
+    document.getElementById('tpvCobroEntrega')?.addEventListener('input', () => tpvRefreshCambioUi());
+    document.getElementById('tpvCobroEntregaChips')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-tpv-entrega');
+      if (!btn) return;
+      const el = document.getElementById('tpvCobroEntrega');
+      if (el) el.value = String(btn.dataset.importe || '');
+      tpvRefreshCambioUi();
     });
     document.getElementById('tpvCobroConfirmModal')?.addEventListener('click', (e) => {
       if (e.target.id === 'tpvCobroConfirmModal') closeTpvCobroConfirmModal(false);

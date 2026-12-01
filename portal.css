@@ -1339,6 +1339,19 @@ select.form-input { appearance: none; cursor: pointer; }
 .tpv-cart-footer .form-label {
   margin-bottom: 0;
 }
+.tpv-cambio-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .45rem;
+}
+.tpv-cambio-line {
+  margin: .55rem 0 0;
+  font-size: .9rem;
+}
+#tpvCobroEfectivoRow {
+  margin-top: .85rem;
+}
 .tpv-print-on-sale {
   display: flex;
   align-items: center;
