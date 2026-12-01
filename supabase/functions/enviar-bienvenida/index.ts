@@ -2,9 +2,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SITE_URL = "https://novapilatestudios.com";
-const LOGO_URL = `${SITE_URL}/assets/branding/logo-nova-main.PNG`;
+const LOGO_URL = `${SITE_URL}/assets/branding/logo-circulo-nova.png`;
 const STUDIO_IMG_URL = `${SITE_URL}/assets/branding/logo-nova-grande.png`;
-const LOGIN_URL = `${SITE_URL}/login`;
+const LOGIN_URL = `${SITE_URL}/login.html`;
 const MAPS_URL =
   "https://www.google.com/maps/search/?api=1&query=Av.+Jos%C3%A9+Rodr%C3%ADguez+de+la+Borbolla+Camoy%C3%A1n+10+Dos+Hermanas+Sevilla";
 
@@ -73,7 +73,7 @@ function buildWelcomeHtml(nombre: string): string {
           </tr>
           <tr>
             <td align="center" style="padding:0 40px 28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#4a453f;">
-              Hemos creado tu cuenta en NŌVA. Ya puedes reservar clases, consultar tus bonos y gestionar tu perfil desde el portal.
+              Hemos abierto tu ficha en el estudio. Entra al portal con este mismo correo, pulsa Recuperar y elige tu contraseña. Desde el móvil reservas cuando te encaje.
             </td>
           </tr>
           <tr>
@@ -84,7 +84,7 @@ function buildWelcomeHtml(nombre: string): string {
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                       <tr>
                         <td style="padding:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#2c2c2c;">
-                          <span style="color:#8a7355;">●</span>&nbsp;&nbsp;Tu cuenta ya está activa
+                          <span style="color:#8a7355;">●</span>&nbsp;&nbsp;Tu ficha ya está creada en el estudio
                         </td>
                       </tr>
                       <tr>
@@ -94,7 +94,7 @@ function buildWelcomeHtml(nombre: string): string {
                       </tr>
                       <tr>
                         <td style="padding:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#2c2c2c;">
-                          <span style="color:#8a7355;">●</span>&nbsp;&nbsp;Accede con tu email en el portal
+                          <span style="color:#8a7355;">●</span>&nbsp;&nbsp;Elige tu contraseña con Recuperar (primer acceso)
                         </td>
                       </tr>
                       <tr>
@@ -248,21 +248,23 @@ Deno.serve(async (req: Request) => {
     }
 
     const html = buildWelcomeHtml(nombre);
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: resendFrom,
-        to: [email],
-        subject: "Bienvenido/a a NŌVA",
-        html,
-      }),
-    });
+    const subject = `${nombre.split(/\s+/)[0] || nombre}, tu ficha en NŌVA ya está lista`;
+    const post = (from: string) =>
+      fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ from, to: [email], subject, html }),
+      });
 
-    const resendBody = await res.json().catch(() => ({}));
+    let res = await post(resendFrom);
+    let resendBody = await res.json().catch(() => ({}));
+    if (!res.ok && JSON.stringify(resendBody).includes("domain is not verified")) {
+      res = await post("NŌVA Pilates <onboarding@resend.dev>");
+      resendBody = await res.json().catch(() => ({}));
+    }
     if (!res.ok) {
       console.error("Resend error", res.status, resendBody);
       return json(502, {

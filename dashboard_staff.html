@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
   <link rel="stylesheet" href="portal.css?v=53" />
 </head>
-<body data-panel-build="2026-09-05-holded-export">
+<body data-panel-build="2026-12-01-correos-estudio">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -428,15 +428,23 @@
         <div class="page-header page-header--calendar">
           <div>
             <h1 class="page-title">Notificaciones</h1>
-            <p class="page-subtitle">Avisos al estudio o a una clienta concreta.</p>
+            <p class="page-subtitle">Tablero del portal y correo a una clienta o a todas.</p>
           </div>
         </div>
         <div class="card clases-shell" style="margin-bottom:1rem;">
           <div class="clases-zone" style="border-bottom:0;">
-            <div class="card-label">Nueva notificación</div>
+            <div class="card-label">Nuevo aviso</div>
+            <p class="clases-hint" style="margin:.4rem 0 .8rem;">Plantillas listas para copiar. Edítalas antes de enviar.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem;">
+              <button type="button" class="btn btn-outline btn-sm js-mail-preset" data-preset="horario">Cambio de horario</button>
+              <button type="button" class="btn btn-outline btn-sm js-mail-preset" data-preset="cierre">Cierre puntual</button>
+              <button type="button" class="btn btn-outline btn-sm js-mail-preset" data-preset="plazas">Quedan plazas</button>
+              <button type="button" class="btn btn-outline btn-sm js-mail-preset" data-preset="fiestas">Felices fiestas</button>
+            </div>
             <div class="staff-form-grid">
               <select class="form-input" id="notifDestino">
-                <option value="">Aviso general (tablero, no a cada cliente)</option>
+                <option value="">Solo tablero (no se envía correo)</option>
+                <option value="__todas__">Todas las clientas activas (correo)</option>
               </select>
               <select class="form-input" id="notifTipo">
                 <option value="info">Info</option>
@@ -444,10 +452,14 @@
                 <option value="recordatorio">Recordatorio</option>
                 <option value="promo">Promoción</option>
               </select>
-              <input class="form-input" id="notifTitulo" placeholder="Título" />
+              <input class="form-input" id="notifTitulo" placeholder="Asunto / título" />
             </div>
-            <textarea class="form-input" id="notifMensaje" rows="4" placeholder="Mensaje" style="resize:vertical;margin-top:.8rem;"></textarea>
-            <div style="margin-top:.8rem;display:flex;justify-content:flex-end;">
+            <textarea class="form-input" id="notifMensaje" rows="5" placeholder="Mensaje" style="resize:vertical;margin-top:.8rem;"></textarea>
+            <div style="margin-top:.8rem;display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;align-items:center;">
+              <label style="display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--color-muted);">
+                <input type="checkbox" id="notifEnviarEmail" checked />
+                Enviar también por correo (marca NŌVA)
+              </label>
               <button class="btn btn-primary" id="enviarNotifBtn">Enviar</button>
             </div>
           </div>
@@ -674,7 +686,7 @@
         <button class="modal-close" id="closeAsignarBonoModal" type="button" aria-label="Cerrar">×</button>
       </div>
       <form id="asignarBonoForm" class="clases-modal-form">
-        <p class="clases-hint" style="margin:0;">El bono anterior del cliente se desactiva automáticamente.</p>
+          <p class="clases-hint" style="margin:0;">El bono anterior se desactiva. Le llega un correo con la membresía al día.</p>
         <div class="form-group">
           <label class="form-label" for="clienteSelect">Cliente</label>
           <select class="form-input" id="clienteSelect" required></select>
@@ -690,6 +702,10 @@
         </div>
         <div class="clases-modal-actions">
           <button class="btn btn-outline" type="button" id="cancelAsignarBonoBtn">Cancelar</button>
+          <label style="display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--color-muted);">
+            <input type="checkbox" id="asignarBonoEmail" checked />
+            Avisar a la clienta por correo
+          </label>
           <button class="btn btn-primary" type="submit" id="asignarBonoBtn">Asignar bono</button>
         </div>
       </form>
@@ -1507,6 +1523,38 @@
       pie_factura: 'Desconecta de lo de fuera. Conecta contigo.'
     };
     const MARCA_COMERCIAL = 'NŌVA Pilates Studio';
+    const MAIL_PRESETS = {
+      horario: {
+        titulo: 'Cambio de horario esta semana',
+        mensaje: 'Hemos ajustado algún horario para encajar mejor con el ritmo del estudio.\n\nEntra al portal y reserva de nuevo si tu clase habitual se ha movido. Si no te encaja, escríbenos y te buscamos otra plaza.\n\nGracias por la flexibilidad.'
+      },
+      cierre: {
+        titulo: 'El estudio cierra un día concreto',
+        mensaje: 'Te avisamos con tiempo: el estudio permanecerá cerrado el [día]. Las reservas de esa fecha se anulan solas y no descuentan sesión.\n\nPuedes recolocar tu clase en cualquier otro hueco del portal.\n\nSi necesitas algo, estamos a un mensaje.'
+      },
+      plazas: {
+        titulo: 'Quedan plazas esta semana',
+        mensaje: 'Si esta semana se te ha ido de las manos, todavía hay hueco en algunas clases.\n\nReserva en dos toques desde el portal, cuando te venga bien. Sin listas de espera por WhatsApp.\n\nTe esperamos en la esterilla.'
+      },
+      fiestas: {
+        titulo: 'Felices fiestas, desde NŌVA',
+        mensaje: 'Cerramos el año con gratitud por cada clase que habéis compartido con nosotras.\n\nConsulta en el portal los horarios de estas fechas y reserva con calma. El estudio vuelve a pleno ritmo en cuanto pasen los días grandes.\n\nQue descanses de verdad. Nos vemos pronto.'
+      }
+    };
+
+    async function enviarCorreoEstudio(payload) {
+      const { data, error } = await novaSupabase.functions.invoke('enviar-estudio', { body: payload });
+      if (error) throw error;
+      if (data && data.error) throw new Error(typeof data.error === 'string' ? data.error : 'No se pudo enviar el correo');
+      return data;
+    }
+
+    function fmtFechaCorreo(iso) {
+      if (!iso) return '';
+      const d = new Date(`${iso}T12:00:00`);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
 
     const TAB_LABELS = {
       tpv: 'TPV',
@@ -2177,16 +2225,10 @@
       if (rol === 'cliente' && !fueActualizacion) {
         const nombreMail = [nombre, apellidos].filter(Boolean).join(' ').trim() || nombre;
         try {
-          const { error: mailErr } = await novaSupabase.functions.invoke('enviar-bienvenida', {
-            body: { email, nombre: nombreMail }
-          });
-          if (mailErr) {
-            console.warn('Email bienvenida', mailErr);
-            toast('Cliente creado, pero no se pudo enviar el email de bienvenida.', 'info');
-          }
+          await enviarCorreoEstudio({ tipo: 'bienvenida', email, nombre: nombreMail });
         } catch (mailEx) {
           console.warn('Email bienvenida', mailEx);
-          toast('Cliente creado, pero no se pudo enviar el email de bienvenida.', 'info');
+          toast('Ficha creada, pero no se pudo enviar el correo de bienvenida.', 'info');
         }
       }
     }
@@ -2796,7 +2838,7 @@
       const editSel = document.getElementById('editClienteSelect');
       editSel.innerHTML = '<option value="">Selecciona un cliente...</option>' + clientes.map(x => `<option value="${escHtml(x.id)}">${escHtml(nombreClienteDisplay(x))}</option>`).join('');
       const notifDestino = document.getElementById('notifDestino');
-      notifDestino.innerHTML = '<option value="">Aviso general (tablero, no a cada cliente)</option>' + (c || [])
+      notifDestino.innerHTML = '<option value="">Solo tablero (no se envía correo)</option><option value="__todas__">Todas las clientas activas (correo)</option>' + (c || [])
         .filter(x => x.rol === 'cliente')
         .map(x => `<option value="${escHtml(x.id)}">${escHtml(nombreClienteDisplay(x))}</option>`)
         .join('');
@@ -3245,6 +3287,25 @@
           tpvResetValeRow();
         } else {
           toast('Cobro registrado correctamente. Puedes imprimir o anular el ticket si fue un error.', 'success');
+        }
+        const bonoLine = cartSnapshot.find((l) => l.kind === 'bono');
+        if (bonoLine && cliente.email) {
+          const dias = Number(bonoLine.dias || 0);
+          const venceIso = dias
+            ? new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10)
+            : '';
+          try {
+            await enviarCorreoEstudio({
+              tipo: 'bono',
+              email: cliente.email,
+              nombre: nombreClienteDisplay(cliente),
+              bono: bonoLine.nombre || 'membresía',
+              sesiones: bonoLine.sesiones != null ? String(bonoLine.sesiones) : '',
+              vence: fmtFechaCorreo(venceIso)
+            });
+          } catch (mailEx) {
+            console.warn('Email bono TPV', mailEx);
+          }
         }
         await Promise.all([loadBonos(), loadFinanzas(), tpvRefreshCajaHint()]);
       } catch (err) {
@@ -6468,7 +6529,25 @@
         });
         if (error) throw error;
         closeAsignarBonoModal();
-        toast('Bono asignado correctamente. El cliente ya puede reservar clases.', 'success');
+        toast('Bono asignado. La clienta ya puede reservar.', 'success');
+        if (document.getElementById('asignarBonoEmail')?.checked) {
+          const cli = (appState.clientes || []).find((x) => String(x.id) === String(clienteId));
+          if (cli?.email) {
+            try {
+              await enviarCorreoEstudio({
+                tipo: 'bono',
+                email: cli.email,
+                nombre: nombreClienteDisplay(cli),
+                bono: option.textContent.trim(),
+                sesiones: sesiones || '',
+                vence: fmtFechaCorreo(fechaFin)
+              });
+            } catch (mailEx) {
+              console.warn('Email bono', mailEx);
+              toast('Bono asignado, pero el correo no salió. Revisa Resend.', 'info');
+            }
+          }
+        }
         loadBonos();
       } catch (err) {
         toast((typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo asignar bono')), 'error');
@@ -6612,16 +6691,29 @@
       await guardarFacturacionForm();
     });
 
+    document.querySelectorAll('.js-mail-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = MAIL_PRESETS[btn.getAttribute('data-preset')];
+        if (!p) return;
+        document.getElementById('notifTitulo').value = p.titulo;
+        document.getElementById('notifMensaje').value = p.mensaje;
+        document.getElementById('notifTipo').value = 'aviso';
+        toast('Plantilla cargada. Revisa fechas y envía.', 'success');
+      });
+    });
+
     document.getElementById('enviarNotifBtn').addEventListener('click', async () => {
       try {
-        const perfilId = document.getElementById('notifDestino').value || null;
+        const destino = document.getElementById('notifDestino').value || '';
         const tipo = document.getElementById('notifTipo').value || 'info';
         const titulo = document.getElementById('notifTitulo').value.trim();
         const mensaje = document.getElementById('notifMensaje').value.trim();
+        const quiereMail = document.getElementById('notifEnviarEmail')?.checked;
         if (!titulo || !mensaje) {
           toast('Completa título y mensaje.', 'error');
           return;
         }
+        const perfilId = destino && destino !== '__todas__' ? destino : null;
         const { error } = await novaSupabase
           .from('notificaciones')
           .insert({
@@ -6632,7 +6724,31 @@
             enviada_por: staffProfile.id
           });
         if (error) throw error;
-        toast(perfilId ? 'Notificación enviada al cliente' : 'Aviso general publicado en el tablero', 'success');
+
+        if (quiereMail && destino === '__todas__') {
+          if (staffProfile.rol !== 'admin') {
+            toast('Aviso en tablero. El correo a todas las clientas es solo de administración.', 'info');
+          } else {
+            const data = await enviarCorreoEstudio({ tipo: 'broadcast', titulo, mensaje });
+            toast(`Correo enviado a ${data?.enviados ?? 0} clientas` + (data?.fallidos ? ` (${data.fallidos} no llegaron)` : ''), 'success');
+          }
+        } else if (quiereMail && perfilId) {
+          const cli = (appState.clientes || []).find((x) => String(x.id) === String(perfilId));
+          if (!cli?.email) {
+            toast('Aviso en portal, pero esa ficha no tiene correo.', 'info');
+          } else {
+            await enviarCorreoEstudio({
+              tipo: 'aviso',
+              email: cli.email,
+              nombre: nombreClienteDisplay(cli),
+              titulo,
+              mensaje
+            });
+            toast('Aviso en portal y correo enviado.', 'success');
+          }
+        } else {
+          toast(perfilId ? 'Aviso publicado en el portal de la clienta' : 'Aviso general publicado en el tablero', 'success');
+        }
         document.getElementById('notifTitulo').value = '';
         document.getElementById('notifMensaje').value = '';
         document.getElementById('notifTipo').value = 'info';
