@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=60" />
+  <link rel="stylesheet" href="portal.css?v=61" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-tpv-mail">
+<body class="portal-app" data-panel-build="2026-12-01-tpv-caja">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -181,6 +181,7 @@
                 <button class="btn btn-ghost btn-sm" type="button" id="tpvAnularUltimoBtn" disabled>Anular último</button>
                 <button class="btn btn-outline btn-sm" type="button" id="tpvPrintTicketBtn" disabled>Imprimir ticket</button>
                 <button class="btn btn-outline btn-sm" type="button" id="tpvPrintFacturaBtn" disabled>Factura</button>
+                <button class="btn btn-outline btn-sm" type="button" id="tpvPrintCajaBtn">Imprimir caja</button>
               </div>
             </div>
           </div>
@@ -3479,7 +3480,9 @@
             qty: Math.max(1, Number(l.qty) || 1),
             unitPrice: Number(l.unitPrice != null ? l.unitPrice : l.importe) || 0,
             sesiones: l.sesiones != null ? l.sesiones : null,
-            dias: l.dias != null ? l.dias : null
+            dias: l.dias != null ? l.dias : null,
+            tipoBonoId: l.tipoBonoId || null,
+            productoId: l.productoId || null
           })),
           vendedor: nombreClienteDisplay(staffProfile),
           vendedorEmail: staffProfile.email || '',
@@ -3739,6 +3742,7 @@
             <div class="tpv-cobro-item-actions">
               <button type="button" class="btn btn-outline btn-sm js-tpv-ver-ticket" data-tx-id="${escHtml(tx.id)}">Ticket</button>
               ${tx.cobro_id ? `<button type="button" class="btn btn-outline btn-sm js-tpv-ver-factura" data-tx-id="${escHtml(tx.id)}" data-cobro-id="${escHtml(tx.cobro_id)}">Factura</button>` : ''}
+              <button type="button" class="btn btn-outline btn-sm js-tpv-repetir-cobro" data-tx-id="${escHtml(tx.id)}">Repetir</button>
               ${puedeAnular ? `<button type="button" class="btn btn-ghost btn-sm js-tpv-anular-cobro" data-tx-id="${escHtml(tx.id)}">Anular</button>` : ''}
             </div>
           </article>`;
@@ -3980,7 +3984,9 @@
         nombre: l.nombre || finanzasConceptoLinea(tx),
         qty: Math.max(1, Number(l.qty) || 1),
         unitPrice: Number(l.unit != null ? l.unit : l.unitPrice) || 0,
-        sesiones: l.sesiones != null ? l.sesiones : null
+        sesiones: l.sesiones != null ? l.sesiones : null,
+        tipoBonoId: l.tipo_bono_id || l.tipoBonoId || null,
+        productoId: l.producto_id || l.productoId || null
       }));
     }
 
@@ -4000,7 +4006,9 @@
           nombre: l.nombre || 'Venta',
           qty: Math.max(1, Number(l.qty) || 1),
           unitPrice: Number(l.unit != null ? l.unit : l.unitPrice) || 0,
-          sesiones: l.sesiones != null ? l.sesiones : null
+          sesiones: l.sesiones != null ? l.sesiones : null,
+          tipoBonoId: l.tipo_bono_id || l.tipoBonoId || null,
+          productoId: l.producto_id || l.productoId || null
         }));
       } else {
         txs.forEach((tx) => {
@@ -4012,7 +4020,9 @@
               nombre: finanzasConceptoLinea(tx),
               qty: 1,
               unitPrice: Number(tx.importe) || 0,
-              sesiones: tx.tipo_bono?.sesiones != null ? tx.tipo_bono.sesiones : null
+              sesiones: tx.tipo_bono?.sesiones != null ? tx.tipo_bono.sesiones : null,
+              tipoBonoId: tx.tipo_bono_id || tx.tipo_bono?.id || null,
+              productoId: tx.producto_id || null
             });
           }
         });
@@ -4045,7 +4055,8 @@
         numeroTicket: `T-${fechaNum}-${txRef}`,
         cobroId: t.cobro_id || null,
         transaccionIds: txs.map((x) => x.id).filter(Boolean),
-        esBono: txs.some((x) => !finanzasEsTienda(x))
+        esBono: txs.some((x) => !finanzasEsTienda(x)),
+        clienteId: principal.perfil_id || t.perfil_id || cliente?.id || null
       };
     }
 
@@ -4056,6 +4067,130 @@
         return;
       }
       const w = tpvAbrirVentanaImpresion(tpvTicketHtml(ticket));
+      tpvImprimirVentana(w);
+    }
+
+    function tpvMatchCatalogLine(l) {
+      const nombre = String(l?.nombre || '').trim().toLowerCase();
+      if ((l?.kind || '') === 'producto') {
+        const all = appState.productosTiendaAll || appState.productosTienda || [];
+        return all.find((p) => p.id && p.id === l.productoId)
+          || all.find((p) => String(p.nombre || '').trim().toLowerCase() === nombre)
+          || null;
+      }
+      const all = appState.tiposBonoAll || appState.tiposBono || [];
+      return all.find((b) => b.id && b.id === l.tipoBonoId)
+        || all.find((b) => String(b.nombre || '').trim().toLowerCase() === nombre)
+        || null;
+    }
+
+    function tpvRepetirTicket(ticket) {
+      if (!ticket) {
+        toast('No hay cobro para repetir.', 'info');
+        return;
+      }
+      const clientes = appState.clientes || [];
+      const cliente = clientes.find((c) => ticket.clienteId && c.id === ticket.clienteId)
+        || clientes.find((c) => ticket.clienteEmail && String(c.email || '').toLowerCase() === String(ticket.clienteEmail).toLowerCase())
+        || null;
+      if (!cliente) {
+        toast('No se encontró la clienta de ese cobro. Búscala y vuelve a cargar las líneas.', 'error');
+        return;
+      }
+      const lineas = Array.isArray(ticket.lineas) ? ticket.lineas : [];
+      if (!lineas.length) {
+        toast('Ese ticket no tiene líneas para repetir.', 'error');
+        return;
+      }
+      appState.selectedCliente = cliente;
+      appState.tpvCart = [];
+      let skipped = 0;
+      lineas.forEach((l) => {
+        const kind = l.kind || 'bono';
+        const cat = tpvMatchCatalogLine({ ...l, kind });
+        if (!cat) {
+          skipped += 1;
+          return;
+        }
+        if (kind === 'producto') {
+          const qty = Math.max(1, Number(l.qty) || 1);
+          for (let i = 0; i < qty; i += 1) tpvAddProductoToCart(cat);
+        } else {
+          if (tpvEsMostrador(cliente)) {
+            skipped += 1;
+            return;
+          }
+          tpvAddBonoToCart(cat);
+        }
+      });
+      renderTpvSelectedClient();
+      renderTpvCart();
+      const search = document.getElementById('tpvClientSearch');
+      if (search) search.value = '';
+      renderTpvClientResults('');
+      if (!(appState.tpvCart || []).length) {
+        toast('No se pudieron cargar las líneas (catálogo distinto).', 'error');
+        return;
+      }
+      toast(skipped ? `Ticket cargado. ${skipped} línea(s) no coinciden con el catálogo.` : 'Ticket cargado. Revisa y cobra.', 'success');
+    }
+
+    function printCajaHoy() {
+      const txt = (id) => (document.getElementById(id)?.textContent || '0,00 €').trim();
+      const hoyFecha = novaFechaMadrid();
+      const vendedor = nombreClienteDisplay(staffProfile) || staffProfile?.email || '—';
+      const cobrosHoy = tpvCobrosRecientes(200).filter((t) => novaFechaMadrid(new Date(t.created_at)) === hoyFecha);
+      const filas = cobrosHoy.slice(0, 40).map((tx) => {
+        const ticket = ticketDesdeTransaccion(tx);
+        if (!ticket) return '';
+        return `<tr><td class="item">${escHtml(ticket.numeroTicket || '')}<div class="item-sub">${escHtml(ticket.clienteNombre || '')}</div></td><td class="right">${tpvFmtEur(ticket.importe)}</td></tr>`;
+      }).join('');
+      const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Caja ${escHtml(hoyFecha)}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Georgia, 'Times New Roman', serif; width: 80mm; max-width: 80mm; margin: 0 auto; padding: 8mm 5mm 10mm; color: #262626; background: #fff; font-size: 11px; line-height: 1.4; }
+  .brand { text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .ticket-no { text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #4D403A; font-weight: 700; margin: 3mm 0 1mm; }
+  .sep { border-top: 1px dashed #C4BEB2; margin: 2.8mm 0; }
+  .sep-solid { border-top: 1.5px solid #262626; margin: 2.8mm 0; }
+  .row { display: flex; justify-content: space-between; gap: 3mm; font-family: Arial, Helvetica, sans-serif; font-size: 10px; }
+  .row + .row { margin-top: 1mm; }
+  .row .k { color: #59524C; }
+  table { width: 100%; border-collapse: collapse; font-family: Arial, Helvetica, sans-serif; }
+  td { padding: 1.2mm 0; vertical-align: top; }
+  td.right { text-align: right; white-space: nowrap; }
+  .item { font-weight: 700; font-size: 10px; }
+  .item-sub { font-weight: 400; font-size: 8px; color: #59524C; }
+  .total-row td { font-size: 13px; font-weight: 700; padding-top: 1.6mm; }
+  .footer { text-align: center; font-size: 9px; color: #59524C; margin-top: 2.5mm; }
+  @media print { @page { size: 80mm auto; margin: 0; } html, body { width: 80mm; } }
+</style>
+</head>
+<body>
+  <div class="brand">NŌVA PILATES</div>
+  <div class="ticket-no">Caja del día ${escHtml(hoyFecha)}</div>
+  <div class="sep"></div>
+  <div class="row"><span class="k">Impreso por</span><span>${escHtml(vendedor)}</span></div>
+  <div class="row"><span class="k">Cobros</span><span>${cobrosHoy.length}</span></div>
+  <div class="sep"></div>
+  <div class="row"><span class="k">Bonos</span><span>${escHtml(txt('cajaBonosHoy'))}</span></div>
+  <div class="row"><span class="k">Tienda</span><span>${escHtml(txt('cajaTiendaHoy'))}</span></div>
+  <div class="sep"></div>
+  <div class="row"><span class="k">Efectivo</span><span>${escHtml(txt('cajaEfectivo'))}</span></div>
+  <div class="row"><span class="k">Tarjeta</span><span>${escHtml(txt('cajaTarjeta'))}</span></div>
+  <div class="row"><span class="k">Transferencia</span><span>${escHtml(txt('cajaTransferencia'))}</span></div>
+  <div class="row"><span class="k">Vales</span><span>${escHtml(txt('cajaValesHoy'))}</span></div>
+  <div class="sep-solid"></div>
+  <table><tr class="total-row"><td>Total día</td><td class="right">${escHtml(txt('cajaTotalHoy'))}</td></tr></table>
+  ${filas ? `<div class="sep"></div><table>${filas}</table>` : ''}
+  <p class="footer">Resumen interno · no es factura</p>
+</body>
+</html>`;
+      const w = tpvAbrirVentanaImpresion(html);
       tpvImprimirVentana(w);
     }
 
@@ -6166,11 +6301,15 @@
     document.getElementById('tpvAnularUltimoBtn')?.addEventListener('click', () => {
       anularUltimoCobroTpv();
     });
+    document.getElementById('tpvPrintCajaBtn')?.addEventListener('click', () => {
+      printCajaHoy();
+    });
     document.getElementById('tpvLastTicket')?.addEventListener('click', async (e) => {
       const btnTicket = e.target.closest('.js-tpv-ver-ticket');
       const btnFactura = e.target.closest('.js-tpv-ver-factura');
       const btnAnular = e.target.closest('.js-tpv-anular-cobro');
-      const txId = (btnTicket || btnFactura || btnAnular)?.getAttribute('data-tx-id');
+      const btnRepetir = e.target.closest('.js-tpv-repetir-cobro');
+      const txId = (btnTicket || btnFactura || btnAnular || btnRepetir)?.getAttribute('data-tx-id');
       if (!txId) return;
       const tx = (appState.finanzasTxAll || []).find((x) => String(x.id) === String(txId));
       if (!tx) {
@@ -6193,6 +6332,10 @@
         } catch (err) {
           toast(err.message || 'No se pudo abrir la factura', 'error');
         }
+        return;
+      }
+      if (btnRepetir) {
+        tpvRepetirTicket(ticketDesdeTransaccion(tx));
         return;
       }
       if (btnAnular) {
