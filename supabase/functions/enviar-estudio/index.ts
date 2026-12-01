@@ -200,6 +200,32 @@ function mailBono(opts: {
   };
 }
 
+function mailTicket(opts: {
+  nombre: string;
+  numero: string;
+  total: string;
+  metodo: string;
+  lineas: string[];
+}) {
+  const n = firstName(opts.nombre) || "tú";
+  const bullets = opts.lineas.slice(0, 24);
+  bullets.push(`Total ${opts.total} · ${opts.metodo}`);
+  return {
+    subject: `Tu ticket ${opts.numero} · NŌVA`,
+    html: layout({
+      preheader: `Ticket ${opts.numero}. Total ${opts.total}.`,
+      title: "Tu ticket",
+      greeting: `Hola ${n},`,
+      lead:
+        "Este es el justificante de tu cobro en el estudio. Si algo no cuadra, escríbenos o coméntalo en recepción.",
+      bullets,
+      note: opts.numero ? `N.º ${opts.numero}` : "",
+      cta: "Abrir el portal",
+      ctaUrl: LOGIN_URL,
+    }),
+  };
+}
+
 function mailAviso(opts: { nombre: string; titulo: string; mensaje: string }) {
   const n = firstName(opts.nombre);
   const greeting = n ? `Hola ${n},` : "Hola,";
@@ -319,6 +345,28 @@ Deno.serve(async (req: Request) => {
       return json(200, { ok: true, id: sent.id });
     }
 
+    if (tipo === "ticket") {
+      const email = String(body.email || "").trim().toLowerCase();
+      const nombre = String(body.nombre || "").trim() || "clienta";
+      const numero = String(body.numero || "").trim().slice(0, 40);
+      const total = String(body.total || "").trim().slice(0, 40);
+      const metodo = String(body.metodo || "").trim().slice(0, 40);
+      const lineasIn = Array.isArray(body.lineas) ? body.lineas : [];
+      const lineas = lineasIn
+        .map((x) => String(x || "").trim())
+        .filter(Boolean)
+        .slice(0, 24)
+        .map((x) => x.slice(0, 120));
+      if (!email.includes("@") || email === "mostrador@novapilatestudios.com") {
+        return json(400, { error: "Email inválido" });
+      }
+      if (!lineas.length || !total) return json(400, { error: "Ticket incompleto" });
+      const mail = mailTicket({ nombre, numero, total, metodo, lineas });
+      const sent = await sendResend({ to: email, ...mail });
+      if (!sent.ok) return json(502, { error: "No se pudo enviar", detail: sent.error });
+      return json(200, { ok: true, id: sent.id });
+    }
+
     if (tipo === "aviso" || tipo === "broadcast") {
       const titulo = String(body.titulo || "").trim();
       const mensaje = String(body.mensaje || "").trim();
@@ -351,7 +399,8 @@ Deno.serve(async (req: Request) => {
         (p) =>
           p.activo !== false &&
           typeof p.email === "string" &&
-          p.email.includes("@"),
+          p.email.includes("@") &&
+          p.email.toLowerCase() !== "mostrador@novapilatestudios.com",
       );
       let enviados = 0;
       let fallidos = 0;
