@@ -851,6 +851,10 @@ select.form-input { appearance: none; cursor: pointer; }
   flex-direction: column;
   min-height: 0;
 }
+.tpv-zone-catalog #tpvCatalogSearch {
+  margin-bottom: 0.75rem;
+  max-width: 28rem;
+}
 .tpv-zone-catalog .tpv-catalog-split {
   flex: 1;
   align-items: stretch;

@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=59" />
+  <link rel="stylesheet" href="portal.css?v=60" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-tpv-cambio">
+<body class="portal-app" data-panel-build="2026-12-01-tpv-filtro">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -158,6 +158,7 @@
             </div>
 
             <div class="tpv-zone tpv-zone-catalog">
+              <input class="form-input" id="tpvCatalogSearch" type="search" placeholder="Filtrar bono o producto…" autocomplete="off" />
               <div class="tpv-catalog-split">
                 <div class="tpv-catalog-col">
                   <div class="card-label">Bonos</div>
@@ -3537,6 +3538,15 @@
       }
     }
 
+    function tpvCatalogQuery() {
+      return String(document.getElementById('tpvCatalogSearch')?.value || '').trim().toLowerCase();
+    }
+
+    function tpvCatalogMatch(parts, q) {
+      if (!q) return true;
+      return parts.some((p) => String(p || '').toLowerCase().includes(q));
+    }
+
     function renderTpvBonos() {
       const grid = document.getElementById('tpvBonosGrid');
       if (tpvEsMostrador(appState.selectedCliente)) {
@@ -3547,7 +3557,13 @@
         grid.innerHTML = '<p style="font-size:.78rem;color:var(--color-muted);">No hay tipos de bono activos.</p>';
         return;
       }
-      grid.innerHTML = appState.tiposBono.map((b) => {
+      const q = tpvCatalogQuery();
+      const list = appState.tiposBono.filter((b) => tpvCatalogMatch([b.nombre], q));
+      if (!list.length) {
+        grid.innerHTML = '<p style="font-size:.78rem;color:var(--color-muted);">Ningún bono coincide.</p>';
+        return;
+      }
+      grid.innerHTML = list.map((b) => {
         const precio = Number(b.precio) || 0;
         const logo = (b.imagen_url || '').trim() || TPV_BONO_LOGO_DEFAULT;
         return `
@@ -3566,9 +3582,15 @@
     function renderTpvProductos() {
       const grid = document.getElementById('tpvProductosGrid');
       if (!grid) return;
-      const list = appState.productosTienda || [];
-      if (!list.length) {
+      const raw = appState.productosTienda || [];
+      if (!raw.length) {
         grid.innerHTML = '<p style="font-size:.78rem;color:var(--color-muted);">No hay productos activos.</p>';
+        return;
+      }
+      const q = tpvCatalogQuery();
+      const list = raw.filter((p) => tpvCatalogMatch([p.nombre, p.categoria, typeof tpvCategoriaLabel === 'function' ? tpvCategoriaLabel(p.categoria) : ''], q));
+      if (!list.length) {
+        grid.innerHTML = '<p style="font-size:.78rem;color:var(--color-muted);">Ningún producto coincide.</p>';
         return;
       }
       grid.innerHTML = list.map((p) => {
@@ -6090,6 +6112,10 @@
     document.getElementById('tpvClientSearch').addEventListener('input', (e) => {
       renderTpvClientResults(e.target.value || '');
     });
+    document.getElementById('tpvCatalogSearch')?.addEventListener('input', () => {
+      renderTpvBonos();
+      renderTpvProductos();
+    });
     document.getElementById('tpvPrintTicketBtn').addEventListener('click', () => {
       printTicket();
     });
@@ -6192,6 +6218,30 @@
     });
     document.getElementById('tpvCobroConfirmModal')?.addEventListener('click', (e) => {
       if (e.target.id === 'tpvCobroConfirmModal') closeTpvCobroConfirmModal(false);
+    });
+    document.getElementById('tpvCobroConfirmModal')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      if (e.target && e.target.id === 'tpvPrintOnSale') return;
+      e.preventDefault();
+      document.getElementById('confirmTpvCobroConfirmBtn')?.click();
+    });
+    document.addEventListener('keydown', (e) => {
+      const tab = (location.hash || '').replace(/^#/, '') || 'tpv';
+      if (tab !== 'tpv') return;
+      const modal = document.getElementById('tpvCobroConfirmModal');
+      if (modal?.classList.contains('open')) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'F2') {
+        e.preventDefault();
+        document.getElementById('tpvCobrarEfectivo')?.click();
+      } else if (e.key === 'F3') {
+        e.preventDefault();
+        document.getElementById('tpvCobrarTarjeta')?.click();
+      } else if (e.key === 'F4') {
+        e.preventDefault();
+        document.getElementById('tpvCobrarTransferencia')?.click();
+      }
     });
     document.getElementById('closeDevolverCobroModal')?.addEventListener('click', () => closeDevolverCobroModal(false));
     document.getElementById('cancelDevolverCobroBtn')?.addEventListener('click', () => closeDevolverCobroModal(false));
