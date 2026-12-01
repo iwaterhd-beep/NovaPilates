@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
   <link rel="stylesheet" href="portal.css?v=57" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-tpv-madrid">
+<body class="portal-app" data-panel-build="2026-12-01-tpv-alta">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -2142,15 +2142,17 @@
     }
 
     async function crearUsuarioDetallado() {
-      if (staffProfile.rol !== 'admin') {
-        toast('Solo admin puede crear usuarios.', 'error');
+      const fromTpv = appState.createUserSource === 'tpv';
+      const isAdmin = staffProfile.rol === 'admin';
+      if (!isAdmin && !(fromTpv && staffProfile.rol === 'empleado')) {
+        toast('El equipo solo puede dar de alta clientas desde el TPV.', 'error');
         return;
       }
       const nombre = document.getElementById('modalNuevoNombre').value.trim();
       const apellidos = document.getElementById('modalNuevoApellidos').value.trim();
       const email = document.getElementById('modalNuevoEmail').value.trim().toLowerCase();
       const password = document.getElementById('modalNuevoPassword').value;
-      const rol = document.getElementById('modalNuevoRol').value;
+      const rol = (!isAdmin || fromTpv) ? 'cliente' : document.getElementById('modalNuevoRol').value;
       if (!nombre || !email) {
         toast('Completa nombre y email.', 'error');
         return;
@@ -2440,8 +2442,7 @@
 
     function applyStaffTpvUi() {
       const btnNuevo = document.getElementById('tpvAbrirNuevoClienteBtn');
-      const isAdmin = staffProfile && staffProfile.rol === 'admin';
-      if (btnNuevo) btnNuevo.style.display = isAdmin ? '' : 'none';
+      if (btnNuevo) btnNuevo.style.display = '';
     }
 
     function openNuevoProductoModal() {
