@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=57" />
+  <link rel="stylesheet" href="portal.css?v=58" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-tpv-alta">
+<body class="portal-app" data-panel-build="2026-12-01-tpv-print">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -1400,6 +1400,10 @@
           </div>
         </dl>
         <p class="tpv-cobro-warn" id="tpvCobroConfirmWarn" hidden>La caja de hoy no está abierta. Puedes cobrar igualmente, pero conviene abrir caja en Finanzas.</p>
+        <label class="tpv-print-on-sale" for="tpvPrintOnSale">
+          <input type="checkbox" id="tpvPrintOnSale" checked />
+          Imprimir ticket al cobrar
+        </label>
       </div>
       <div class="tpv-cobro-actions">
         <button class="btn btn-outline" type="button" id="cancelTpvCobroConfirmBtn">Cancelar</button>
@@ -1746,6 +1750,7 @@
       tiposBonoAll: [],
       selectedCliente: null,
       lastTicket: null,
+      tpvPrintWin: null,
       editingTipoBonoId: null,
       editingClaseId: null,
       deletingClaseId: null,
@@ -2592,6 +2597,8 @@
         if (valeRow) valeRow.hidden = !valeInfo;
         if (valeInfoEl) valeInfoEl.textContent = valeInfo || '—';
         if (confirmBtn) confirmBtn.textContent = cajaCerrada ? 'Cobrar de todas formas' : 'Cobrar';
+        const printOn = document.getElementById('tpvPrintOnSale');
+        if (printOn) printOn.checked = localStorage.getItem('nova_tpv_print_on_sale') !== '0';
         document.getElementById('tpvCobroConfirmModal')?.classList.add('open');
         confirmBtn?.focus();
       });
@@ -3337,7 +3344,21 @@
           toast(`Cobro con ticket regalo registrado. Saldo restante: ${tpvFmtEur(restante)}`, 'success');
           tpvResetValeRow();
         } else {
-          toast('Cobro registrado correctamente. Puedes imprimir o anular el ticket si fue un error.', 'success');
+          toast('Cobro registrado. El ticket se abre para imprimir.', 'success');
+        }
+        const printWin = appState.tpvPrintWin;
+        appState.tpvPrintWin = null;
+        if (printWin && !printWin.closed && appState.lastTicket) {
+          try {
+            printWin.document.open();
+            printWin.document.write(tpvTicketHtml(appState.lastTicket));
+            printWin.document.close();
+            tpvImprimirVentana(printWin);
+          } catch (printEx) {
+            console.warn('Impresión TPV', printEx);
+            try { printWin.close(); } catch (_) {}
+            toast('El cobro está hecho. Imprime el ticket con el botón Ticket.', 'info');
+          }
         }
         const bonoLine = cartSnapshot.find((l) => l.kind === 'bono');
         if (bonoLine && cliente.email) {
@@ -3360,6 +3381,10 @@
         }
         await Promise.all([loadBonos(), loadFinanzas(), tpvRefreshCajaHint()]);
       } catch (err) {
+        if (appState.tpvPrintWin && !appState.tpvPrintWin.closed) {
+          try { appState.tpvPrintWin.close(); } catch (_) {}
+        }
+        appState.tpvPrintWin = null;
         toast((typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo completar el cobro')), 'error');
       } finally {
         appState.tpvCobrando = false;
@@ -5987,7 +6012,17 @@
     });
     document.getElementById('closeTpvCobroConfirmModal')?.addEventListener('click', () => closeTpvCobroConfirmModal(false));
     document.getElementById('cancelTpvCobroConfirmBtn')?.addEventListener('click', () => closeTpvCobroConfirmModal(false));
-    document.getElementById('confirmTpvCobroConfirmBtn')?.addEventListener('click', () => closeTpvCobroConfirmModal(true));
+    document.getElementById('confirmTpvCobroConfirmBtn')?.addEventListener('click', () => {
+      const printOn = document.getElementById('tpvPrintOnSale')?.checked !== false;
+      try { localStorage.setItem('nova_tpv_print_on_sale', printOn ? '1' : '0'); } catch (_) {}
+      appState.tpvPrintWin = null;
+      if (printOn) {
+        const w = window.open('about:blank', 'nova_tpv_ticket', 'width=420,height=760');
+        appState.tpvPrintWin = w || null;
+        if (!w) toast('Permite ventanas emergentes para imprimir el ticket.', 'info');
+      }
+      closeTpvCobroConfirmModal(true);
+    });
     document.getElementById('tpvCobroConfirmModal')?.addEventListener('click', (e) => {
       if (e.target.id === 'tpvCobroConfirmModal') closeTpvCobroConfirmModal(false);
     });

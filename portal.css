@@ -1339,6 +1339,19 @@ select.form-input { appearance: none; cursor: pointer; }
 .tpv-cart-footer .form-label {
   margin-bottom: 0;
 }
+.tpv-print-on-sale {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin-top: .85rem;
+  font-size: .85rem;
+  color: var(--color-text, inherit);
+  cursor: pointer;
+}
+.tpv-print-on-sale input {
+  width: 1.05rem;
+  height: 1.05rem;
+}
 .tpv-print-after-sale {
   width: 100%;
 }
