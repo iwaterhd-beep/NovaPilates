@@ -25,11 +25,15 @@
       --font-body: 'Figtree', system-ui, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--font-body); background: var(--bg); color: var(--ink); min-height: 100svh; }
+    body {
+      font-family: var(--font-body); color: var(--ink); min-height: 100svh;
+      background: radial-gradient(1100px 480px at 12% -12%, rgba(196,165,116,.18), transparent 50%), #FAF8F5;
+    }
     .wrap { min-height: 100svh; display: grid; place-items: center; padding: 2rem; }
     .card {
       width: 100%; max-width: 460px; background: var(--panel);
-      border: 1px solid var(--line); padding: 2.2rem 2rem; box-shadow: 0 16px 36px rgba(38,38,38,0.06);
+      border: 1px solid var(--line); padding: 2.2rem 2rem; box-shadow: 0 16px 44px rgba(38,38,38,0.06);
+      border-radius: 22px;
     }
     .brand {
       display: flex; justify-content: center; align-items: center;
@@ -45,7 +49,7 @@
       font-weight: 500; letter-spacing: -0.03em; margin-bottom: .35rem; text-align: center;
     }
     .sub { text-align: center; color: var(--ink-soft); font-size: .92rem; margin-bottom: 1.5rem; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); margin-bottom: 1rem; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); margin-bottom: 1rem; border-radius: 14px; overflow: hidden; }
     .tab {
       border: 0; background: var(--bg); padding: .75rem; font-family: var(--font-body);
       font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em;
@@ -62,23 +66,26 @@
     input {
       width: 100%; min-height: 44px; border: 1px solid var(--line-strong);
       background: #fff; padding: .72rem .85rem; color: var(--ink); font-family: var(--font-body); font-size: .95rem;
+      border-radius: 12px;
     }
     input:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
     .btn {
       width: 100%; min-height: 44px; border: 1px solid var(--accent); background: var(--accent);
       color: var(--accent-ink); text-transform: uppercase; letter-spacing: .1em;
       font-size: .72rem; font-weight: 600; font-family: var(--font-body); cursor: pointer;
+      border-radius: 999px;
       transition: background .2s ease, border-color .2s ease, transform .15s ease;
     }
     .btn:hover { background: var(--accent-soft); border-color: var(--accent-soft); }
     .btn:active { transform: scale(.98); }
-    .msg { display: none; margin-bottom: .8rem; padding: .7rem .8rem; border: 1px solid var(--line); font-size: .85rem; }
+    .msg { display: none; margin-bottom: .8rem; padding: .7rem .8rem; border: 1px solid var(--line); font-size: .85rem; border-radius: 12px; }
     .msg.show { display: block; }
     .msg.error { color: #8b3d3d; background: #f7eaea; border-color: #e2c4c4; }
     .msg.success { color: #2f6b5a; background: #e8f2ee; border-color: #b9d4c8; }
     .back { display: inline-block; margin-top: 1.1rem; font-size: .85rem; color: var(--ink-soft); text-decoration: none; }
     .back:hover { color: var(--accent); }
     .hint { font-size: .82rem; color: var(--ink-soft); margin-bottom: .9rem; line-height: 1.5; }
+    .hint a { color: var(--accent); }
     .optional { font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--dash); }
   </style>
 </head>
@@ -139,6 +146,7 @@
         </form>
       </div>
 
+      <p class="hint" style="margin-top:1.25rem;">Si aún no tienes ficha, no puedes registrarte aquí. Escríbenos a <a href="mailto:hola@novapilatestudios.com">hola@novapilatestudios.com</a> o ven al estudio.</p>
       <a class="back" href="/index.html">Volver al inicio</a>
     </section>
   </main>

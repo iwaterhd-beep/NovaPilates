@@ -8,9 +8,9 @@
   <meta name="robots" content="noindex,nofollow" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/png" />
   <link rel="apple-touch-icon" href="/assets/branding/logo-circulo-nova.png" />
-  <link rel="stylesheet" href="portal.css?v=49" />
+  <link rel="stylesheet" href="portal.css?v=56" />
 </head>
-<body>
+<body class="portal-app">
 <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -26,8 +26,8 @@
     <a href="dashboard_cliente.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="1" width="6" height="6"/><rect x="9" y="1" width="6" height="6"/><rect x="1" y="9" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/></svg>Inicio</a>
     <a href="calendario.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="2" width="14" height="13" rx="1"/><line x1="1" y1="6" x2="15" y2="6"/><line x1="5" y1="1" x2="5" y2="4"/><line x1="11" y1="1" x2="11" y2="4"/></svg>Reservar clase</a>
     <a href="mis-clases.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 4h12M2 8h8M2 12h5"/></svg>Mis clases</a>
-    <a href="bono.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>Mi bono</a>
-    <a href="tienda-cliente.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 5h10l-1 8H4L3 5z"/><path d="M6 5V3.5a2 2 0 014 0V5"/></svg>Tienda</a>
+    <a href="bono.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>Mi membresía</a>
+    <a href="tienda-cliente.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 5h10l-1 8H4L3 5z"/><path d="M6 5V3.5a2 2 0 014 0V5"/></svg>NŌVA Ritual</a>
     <a href="notificaciones.html" class="sidebar-link active"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1a5 5 0 015 5c0 3 1 4 1 4H2s1-1 1-4a5 5 0 015-5z"/><line x1="8" y1="14" x2="8" y2="15"/></svg>Notificaciones</a>
     <div class="sidebar-section-label">Cuenta</div>
     <a href="perfil.html" class="sidebar-link"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>Mi perfil</a>
@@ -62,7 +62,7 @@
   </main>
   <div class="toast-container" id="toastContainer"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase.js?v=20261110s"></script>
+  <script src="supabase.js?v=20261201demo"></script>
   <script src="/js/avatar.js?v=1"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/cookies-consent.js"></script>
@@ -158,6 +158,11 @@
     async function loadNotifs() {
       if (typeof showPageSpinner === 'function') showPageSpinner(true);
       try {
+        if (typeof novaIsLocalDemo === 'function' && novaIsLocalDemo()) {
+          state.items = typeof novaDemoNotifs === 'function' ? novaDemoNotifs() : [];
+          renderList();
+          return;
+        }
         const { data, error } = await novaSupabase
           .from('notificaciones')
           .select('id,titulo,mensaje,leida,created_at,tipo,perfil_id')

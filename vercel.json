@@ -1,6 +1,14 @@
 {
   "cleanUrls": false,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.novapilatestudios.com" }],
+      "destination": "https://novapilatestudios.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
     { "source": "/login", "destination": "/login.html" },
@@ -16,7 +24,8 @@
     { "source": "/cookies", "destination": "/cookies.html" },
     { "source": "/tienda", "destination": "/tienda.html" },
     { "source": "/bonos", "destination": "/bonos.html" },
-    { "source": "/tienda-cliente", "destination": "/tienda-cliente.html" }
+    { "source": "/tienda-cliente", "destination": "/tienda-cliente.html" },
+    { "source": "/svqdv", "destination": "/svqdv.html" }
   ],
   "headers": [
     {

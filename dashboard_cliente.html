@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=51" />
+  <link rel="stylesheet" href="portal.css?v=56" />
   <style>
     .page-header--dash {
       display: flex;
@@ -297,7 +297,7 @@
     .notif-popover-footer:hover { background: rgba(138, 154, 140, 0.06); }
   </style>
 </head>
-<body>
+<body class="portal-app">
 
 <!-- SIDEBAR -->
 <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú">
@@ -331,11 +331,11 @@
     </a>
     <a href="bono.html" class="sidebar-link">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
-      Mi bono
+      Mi membresía
     </a>
     <a href="tienda-cliente.html" class="sidebar-link">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 5h10l-1 8H4L3 5z"/><path d="M6 5V3.5a2 2 0 014 0V5"/></svg>
-      Tienda
+      NŌVA Ritual
     </a>
     <a href="notificaciones.html" class="sidebar-link">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1a5 5 0 015 5c0 3 1 4 1 4H2s1-1 1-4a5 5 0 015-5z"/><line x1="8" y1="14" x2="8" y2="15"/></svg>
@@ -483,11 +483,11 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js?v=20261110s"></script>
+<script src="supabase.js?v=20261201demo"></script>
 <script src="/js/avatar.js?v=1"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/cookies-consent.js"></script>
-<script src="/js/book-clases.js?v=4"></script>
+<script src="/js/book-clases.js?v=5"></script>
 <script>
 // Helpers 
 const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -692,6 +692,17 @@ async function init() {
   try {
     const session = await getSession();
     if (!session) { window.location.href = 'login.html'; return; }
+
+    if (typeof novaIsLocalDemo === 'function' && novaIsLocalDemo()) {
+      perfil = await getUserProfile(session.user.id);
+      bonoActivo = await getBonoActivo(perfil.id);
+      reservas = (typeof novaDemoReservas === 'function' ? novaDemoReservas() : []).filter((r) => r.estado === 'confirmada');
+      notifs = typeof novaDemoNotifs === 'function' ? novaDemoNotifs() : [];
+      const totalEl = document.getElementById('statTotal');
+      if (totalEl) totalEl.textContent = '12';
+      renderAll(perfil, bonoActivo, reservas, notifs);
+      return;
+    }
 
     perfil = await getUserProfile(session.user.id);
     if (perfil?.rol && perfil.rol !== 'cliente') {

@@ -167,11 +167,7 @@ function verifyHookPayload(payload: string, headers: Record<string, string>, raw
   if (bearer && (variants.includes(bearer) || variants.includes(bearerNorm))) {
     return JSON.parse(payload);
   }
-  const parsed = JSON.parse(payload);
-  if (parsed?.user?.email && parsed?.email_data?.token_hash && parsed?.email_data?.email_action_type) {
-    return parsed;
-  }
-  throw new Error("Hook requires authorization token");
+  throw new Error("Hook requires a valid webhook signature");
 }
 
 Deno.serve(async (req) => {

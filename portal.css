@@ -25,7 +25,7 @@
   --font-display: 'Fraunces', Georgia, serif;
   --font-body:    'Figtree', system-ui, sans-serif;
   --sidebar-w: 240px;
-  --radius: 0;
+  --radius: 16px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -33,7 +33,9 @@
 html { font-size: 16px; }
 body {
   font-family: var(--font-body);
-  background: var(--color-bg);
+  background:
+    radial-gradient(1100px 480px at 8% -10%, rgba(196, 165, 116, 0.12), transparent 55%),
+    var(--color-bg);
   color: var(--color-cream);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -323,13 +325,13 @@ img { display: block; max-width: 100%; }
   padding: 0.75rem 1.4rem;
   transition: all 0.25s var(--ease-out);
   cursor: pointer; border: none;
-  border-radius: 0;
+  border-radius: 999px;
   transform: translateZ(0);
 }
 .btn-primary {
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: 0 8px 22px rgba(92,61,138,0.24);
+  box-shadow: 0 8px 22px rgba(77, 64, 58, 0.22);
 }
 .btn-primary:hover {
   background: var(--color-accent-lt);
@@ -342,7 +344,7 @@ img { display: block; max-width: 100%; }
 .btn-outline:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
-  background: rgba(92,61,138,0.08);
+  background: rgba(77, 64, 58, 0.08);
 }
 .btn-ghost {
   background: transparent; color: var(--color-muted);
@@ -514,6 +516,7 @@ tbody tr:hover { transform: translateX(2px); }
   color: var(--color-cream); font-family: var(--font-body);
   font-size: 0.88rem; font-weight: 300; padding: 0.75rem 0.9rem;
   outline: none; transition: border-color 0.3s ease;
+  border-radius: 12px;
 }
 .form-input:focus { border-color: var(--color-accent); }
 .form-input::placeholder { color: var(--color-muted); }
@@ -3249,6 +3252,97 @@ body.product-modal-open { overflow: hidden; }
 @media (max-width: 640px) {
   .prof-grid { grid-template-columns: 1fr; }
   .prof-grid .span-2 { grid-column: auto; }
+}
+
+/* ── Client webapp ── */
+body.portal-app {
+  background:
+    radial-gradient(1200px 500px at 12% -10%, rgba(196, 165, 116, 0.14), transparent 55%),
+    var(--color-bg);
+}
+body.portal-app .sidebar {
+  background: rgba(243, 238, 230, 0.96);
+  border-right: 1px solid var(--color-border);
+  backdrop-filter: blur(10px);
+}
+body.portal-app .sidebar-link.active {
+  background: #fff;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+body.portal-app .topbar {
+  background: rgba(250, 248, 245, 0.88);
+  border-bottom: 1px solid var(--color-border);
+}
+body.portal-app .content {
+  padding: 1.6rem 2rem 3.5rem;
+  max-width: 980px;
+}
+body.portal-app .page-title {
+  letter-spacing: -0.04em;
+}
+body.portal-app .page-subtitle {
+  max-width: 36rem;
+  line-height: 1.5;
+}
+body.portal-app .dash-grid,
+body.portal-app .mine-stats {
+  gap: 0.75rem;
+  background: transparent;
+  max-width: none;
+}
+body.portal-app .stat-card,
+body.portal-app .mine-stat,
+body.portal-app .bono-card,
+body.portal-app .memb-card,
+body.portal-app .book-card,
+body.portal-app .book-empty-card,
+body.portal-app .mine-empty,
+body.portal-app .prof-hero,
+body.portal-app .prof-form,
+body.portal-app .notif-list article,
+body.portal-app .product-card {
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(38, 38, 38, 0.045);
+}
+body.portal-app .stat-card {
+  border: 1px solid var(--color-border);
+}
+body.portal-app .bono-card {
+  background: linear-gradient(135deg, #fff 0%, #f7f3ec 100%);
+  padding: 1.5rem 1.6rem;
+}
+body.portal-app .book-card {
+  grid-template-columns: 7.2rem 1fr;
+  padding: 0.7rem;
+  overflow: hidden;
+}
+body.portal-app .book-card-photo {
+  width: 7.2rem;
+  height: 8rem;
+  border-radius: 12px;
+}
+body.portal-app .book-days {
+  gap: 0.4rem;
+}
+body.portal-app .book-day {
+  border-radius: 14px;
+}
+body.portal-app .btn-primary {
+  border-radius: 999px;
+}
+body.portal-app .btn-outline,
+body.portal-app .btn-ghost,
+body.portal-app .btn-sm {
+  border-radius: 999px;
+}
+body.portal-app .form-input {
+  border-radius: 12px;
+}
+body.portal-app .book-chip {
+  border-radius: 999px;
+}
+@media (max-width: 900px) {
+  body.portal-app .content { padding: 1.2rem 1.1rem 3rem; }
 }
 
 

@@ -139,6 +139,24 @@
     async function fetchData() {
       if (typeof showPageSpinner === 'function') showPageSpinner(true);
       try {
+        if (typeof novaIsLocalDemo === 'function' && novaIsLocalDemo()) {
+          const weekEnd = new Date(state.weekStart);
+          weekEnd.setDate(weekEnd.getDate() + 7);
+          const all = typeof novaDemoClases === 'function' ? novaDemoClases() : [];
+          state.clases = all.filter((c) => {
+            const t = new Date(c.fecha_hora).getTime();
+            return t >= state.weekStart.getTime() && t < weekEnd.getTime();
+          });
+          const reservas = typeof novaDemoReservas === 'function' ? novaDemoReservas() : [];
+          state.reservasMap = new Map(reservas.filter((r) => r.estado === 'confirmada' || r.estado === 'asistida').map((r) => [r.clase_id, r]));
+          state.margenReservaDias = 0;
+          state.margenCancelacionDias = 0;
+          const upcoming = all.filter((c) => new Date(c.fecha_hora) >= new Date()).sort((a, b) => new Date(a.fecha_hora) - new Date(b.fecha_hora));
+          state.proxima = upcoming[0] || null;
+          state.ocupacion = {};
+          state.clases.forEach((c) => { state.ocupacion[c.id] = 3; });
+          return;
+        }
         const weekEnd = new Date(state.weekStart);
         weekEnd.setDate(weekEnd.getDate() + 7);
         const nowIso = new Date().toISOString();
@@ -374,6 +392,17 @@
         }
         if (isReserved && !isWaitlist && !canCancel) {
           notify('Ya no se puede cancelar esta reserva.', 'info');
+          return;
+        }
+        if (typeof novaIsLocalDemo === 'function' && novaIsLocalDemo()) {
+          if (isReserved) {
+            state.reservasMap.delete(c.id);
+            notify('Reserva anulada (vista previa).', 'success');
+          } else {
+            state.reservasMap.set(c.id, { id: 'demo-r-' + c.id, estado: 'confirmada', lista_espera: false, clase_id: c.id });
+            notify('Plaza guardada en esta vista previa.', 'success');
+          }
+          render();
           return;
         }
         if (typeof showPageSpinner === 'function') showPageSpinner(true);

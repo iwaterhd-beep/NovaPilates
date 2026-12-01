@@ -21,7 +21,7 @@
   --white: #FFFFFF;
   --max-w: 1180px;
   --nav-h: 108px;
-  --radius: 0;
+  --radius: 18px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
   --motion: .75s;
@@ -39,9 +39,12 @@ html { scroll-behavior: smooth; }
 body {
   font-family: var(--font-body);
   color: var(--ink);
-  background: var(--bg);
+  background:
+    radial-gradient(1100px 480px at 10% -12%, rgba(196, 165, 116, 0.16), transparent 52%),
+    var(--bg);
   line-height: 1.6;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 a { text-decoration: none; color: inherit; }
 .container {
@@ -1165,6 +1168,18 @@ body.nav-lock { overflow: hidden; }
   font-size: 1.2rem;
   line-height: 1.5;
 }
+.contacto-mail {
+  margin: 0 0 1.4rem;
+  font-size: 1.05rem;
+}
+.contacto-mail a {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent);
+}
+.contacto-mail a:hover { color: var(--accent); }
 .contacto-actions { display: flex; flex-wrap: wrap; gap: .85rem; }
 
 /* ── FOOTER ── */
@@ -1196,6 +1211,8 @@ body.nav-lock { overflow: hidden; }
   color: var(--dash);
   line-height: 1.4;
 }
+.footer-legal-copy a { color: var(--ink-soft); }
+.footer-legal-copy a:hover { color: var(--accent); }
 .footer-links { list-style: none; display: flex; flex-direction: column; gap: .45rem; }
 .footer-links a {
   color: var(--ink-soft);
@@ -1579,4 +1596,43 @@ body.nav-lock { overflow: hidden; }
   .shop-card-desc { display: none; }
   .donde-title { font-size: 2.1rem; }
   .footer { padding-bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* ── Webapp: tarjetas y botones ── */
+.btn,
+.plan-card-btn,
+.shop-card-open {
+  border-radius: 999px;
+}
+.nav-toggle {
+  border-radius: 12px;
+}
+.card,
+.step,
+.view-card,
+.section-plans .plans-grid .plan-card,
+.shop-card,
+.ritual-soon,
+.process-step,
+.donde-card,
+.contact-card {
+  border-radius: 20px;
+  overflow: hidden;
+}
+.section-plans .plan-badge {
+  border-radius: 999px;
+}
+.shop-card-media {
+  border-radius: 20px 20px 0 0;
+}
+.view-card,
+.section-plans .plans-grid .plan-card,
+.shop-card {
+  box-shadow: 0 16px 40px rgba(38, 38, 38, 0.045);
+}
+.nav {
+  background: rgba(250, 248, 245, 0.9);
+}
+.footer {
+  border-top: 1px solid var(--line);
 }

@@ -269,40 +269,29 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({}));
     const tipo = String(body?.tipo || "").trim();
-    const previewEmail = String(body?.email || "").trim().toLowerCase();
-    const isPreview =
-      body?.preview === true &&
-      previewEmail === "iwaterhd@gmail.com" &&
-      tipo !== "broadcast";
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const anon = Deno.env.get("SUPABASE_ANON_KEY") || "";
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!supabaseUrl || !anon) return json(500, { error: "Faltan variables de entorno" });
 
-    let staff: { rol: string } | null = null;
-    if (!isPreview) {
-      const authHeader = req.headers.get("Authorization");
-      if (!authHeader) return json(401, { error: "Falta Authorization" });
-      const asUser = createClient(supabaseUrl, anon, {
-        global: { headers: { Authorization: authHeader } },
-      });
-      const {
-        data: { user },
-        error: userErr,
-      } = await asUser.auth.getUser();
-      if (userErr || !user) return json(401, { error: "Sesión no válida" });
-      const { data } = await asUser
-        .from("perfiles")
-        .select("rol")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (!data || !["admin", "empleado"].includes(data.rol)) {
-        return json(403, { error: "Solo el estudio puede enviar estos correos" });
-      }
-      staff = data;
-    } else {
-      staff = { rol: "admin" };
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return json(401, { error: "Falta Authorization" });
+    const asUser = createClient(supabaseUrl, anon, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const {
+      data: { user },
+      error: userErr,
+    } = await asUser.auth.getUser();
+    if (userErr || !user) return json(401, { error: "Sesión no válida" });
+    const { data: staff } = await asUser
+      .from("perfiles")
+      .select("rol")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!staff || !["admin", "empleado"].includes(staff.rol)) {
+      return json(403, { error: "Solo el estudio puede enviar estos correos" });
     }
 
     if (tipo === "bienvenida") {

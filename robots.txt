@@ -1,7 +1,24 @@
 User-agent: *
 Allow: /
 Disallow: /svqdv.html
+Disallow: /svqdv
 Disallow: /dashboard_staff.html
+Disallow: /staff
 Disallow: /dashboard_cliente.html
+Disallow: /dashboard
+Disallow: /calendario.html
+Disallow: /calendario
+Disallow: /mis-clases.html
+Disallow: /mis-clases
+Disallow: /bono.html
+Disallow: /bono
+Disallow: /notificaciones.html
+Disallow: /notificaciones
+Disallow: /perfil.html
+Disallow: /perfil
+Disallow: /tienda-cliente.html
+Disallow: /tienda-cliente
+Disallow: /login.html
+Disallow: /login
 
 Sitemap: https://novapilatestudios.com/sitemap.xml
