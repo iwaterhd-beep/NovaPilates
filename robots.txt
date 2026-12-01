@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /svqdv.html
+Disallow: /dashboard_staff.html
+Disallow: /dashboard_cliente.html
 
 Sitemap: https://novapilatestudios.com/sitemap.xml

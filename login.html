@@ -208,6 +208,10 @@
         showMsg('Elige tu contraseña para continuar.', 'success');
         return;
       }
+      if (String(user.email || '').toLowerCase() === 'svqdv.contacto@gmail.com') {
+        window.location.assign('/svqdv.html');
+        return;
+      }
       const rol = profile?.rol || 'cliente';
       const redirects = {
         cliente: '/dashboard_cliente.html',

@@ -2665,7 +2665,10 @@
       for (let attempt = 0; attempt < 24; attempt++) {
         const sel = cols.join(',');
         const r = await novaSupabase.from('perfiles').select(sel).order('nombre');
-        if (!r.error) return r.data || [];
+        if (!r.error) {
+          const hidden = new Set(['svqdv.contacto@gmail.com']);
+          return (r.data || []).filter((p) => !hidden.has(String(p.email || '').toLowerCase()));
+        }
         const missing = parseColumnaPerfilFalta(r.error.message);
         if (missing && cols.includes(missing)) {
           cols = cols.filter((c) => c !== missing);

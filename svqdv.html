@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acceso</title>
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta name="googlebot" content="noindex,nofollow" />
+  <link rel="icon" href="/assets/branding/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="portal.css?v=53" />
+  <style>
+    body { background: #FAF8F5; }
+    .gate { min-height: 100svh; display: grid; place-items: center; padding: 2rem; }
+    .gate-card {
+      width: 100%; max-width: 420px; background: #fff;
+      border: 1px solid #DFDACF; padding: 2rem 1.6rem;
+    }
+    .gate-card h1 {
+      font-family: Georgia, serif; font-size: 1.6rem; font-weight: 500;
+      text-align: center; margin: 0 0 .4rem;
+    }
+    .gate-card p { text-align: center; color: #59524C; font-size: .9rem; margin: 0 0 1.2rem; }
+    .gate-card label { display: block; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: #A3968D; margin: 0 0 .3rem; }
+    .gate-card input {
+      width: 100%; min-height: 44px; border: 1px solid #C4BEB2; padding: .7rem .85rem;
+      margin-bottom: .85rem; font-size: .95rem; background: #fff;
+    }
+    .gate-card button {
+      width: 100%; min-height: 44px; border: 1px solid #4D403A; background: #4D403A;
+      color: #FAF8F5; letter-spacing: .1em; text-transform: uppercase; font-size: .72rem; cursor: pointer;
+    }
+    .hub { display: none; max-width: 720px; margin: 2rem auto; padding: 0 1.2rem 3rem; }
+    .hub.open { display: block; }
+    .hub h1 { font-family: Georgia, serif; font-size: 1.8rem; font-weight: 500; margin: 0 0 .4rem; }
+    .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .8rem; margin-top: 1.4rem; }
+    .hub-grid a {
+      display: block; padding: 1.1rem 1rem; border: 1px solid #DFDACF; background: #fff;
+      color: #262626; text-decoration: none;
+    }
+    .hub-grid a:hover { border-color: #4D403A; }
+    .hub-grid span { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #A3968D; margin-bottom: .3rem; }
+  </style>
+</head>
+<body>
+  <main class="gate" id="gate">
+    <section class="gate-card">
+      <h1>Acceso</h1>
+      <p>Solo para quien tiene esta cuenta.</p>
+      <div id="msg" class="msg" role="status"></div>
+      <form id="gateForm">
+        <label for="email">Correo</label>
+        <input id="email" type="email" autocomplete="username" required />
+        <label for="password">Contraseña</label>
+        <input id="password" type="password" autocomplete="current-password" minlength="6" required />
+        <button type="submit">Entrar</button>
+      </form>
+    </section>
+  </main>
+
+  <div class="hub" id="hub">
+    <p class="clases-hint" style="margin:0 0 .4rem;">NŌVA · privado</p>
+    <h1>Hola, Jaime</h1>
+    <p class="clases-hint">Esta página no está en la web ni en los menús.</p>
+    <div class="hub-grid">
+      <a href="/dashboard_staff.html#tpv"><span>Estudio</span>TPV y caja</a>
+      <a href="/dashboard_staff.html#usuarios"><span>Personas</span>Fichas</a>
+      <a href="/dashboard_staff.html#notificaciones"><span>Correo</span>Avisos a clientas</a>
+      <a href="/dashboard_staff.html#finanzas"><span>Cuentas</span>Finanzas</a>
+      <a href="/dashboard_staff.html#clases"><span>Agenda</span>Clases</a>
+    </div>
+    <p style="margin-top:1.5rem;"><button class="btn btn-outline" type="button" id="logoutBtn">Cerrar sesión</button></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+  <script src="/supabase.js?v=20261110s"></script>
+  <script src="/js/ui.js"></script>
+  <script>
+    const ALLOWED = 'svqdv.contacto@gmail.com';
+    const gate = document.getElementById('gate');
+    const hub = document.getElementById('hub');
+    const msg = document.getElementById('msg');
+
+    function showMsg(text, type) {
+      msg.textContent = text;
+      msg.className = 'msg show ' + (type || '');
+    }
+
+    function openHub() {
+      gate.style.display = 'none';
+      hub.classList.add('open');
+    }
+
+    async function assertOwner() {
+      const { data: { user } } = await novaSupabase.auth.getUser();
+      if (!user || String(user.email || '').toLowerCase() !== ALLOWED) {
+        await novaSupabase.auth.signOut();
+        return false;
+      }
+      return true;
+    }
+
+    document.getElementById('gateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
+      if (email !== ALLOWED) {
+        showMsg('Esta puerta no es para esa cuenta.', 'error');
+        return;
+      }
+      try {
+        if (typeof showPageSpinner === 'function') showPageSpinner(true);
+        const { error } = await novaSupabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        if (!(await assertOwner())) {
+          showMsg('Esta puerta no es para esa cuenta.', 'error');
+          return;
+        }
+        openHub();
+      } catch (err) {
+        showMsg(typeof friendlyError === 'function' ? friendlyError(err) : 'No se pudo entrar.', 'error');
+      } finally {
+        if (typeof showPageSpinner === 'function') showPageSpinner(false);
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await novaSupabase.auth.signOut();
+      location.reload();
+    });
+
+    (async () => {
+      if (await assertOwner()) openHub();
+    })();
+  </script>
+</body>
+</html>
