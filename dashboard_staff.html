@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
   <link rel="stylesheet" href="portal.css?v=61" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-tpv-caja">
+<body class="portal-app" data-panel-build="2026-12-01-sabado">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -135,7 +135,7 @@
         <div class="page-header page-header--calendar">
           <div>
             <h1 class="page-title">TPV</h1>
-            <p class="page-subtitle" id="tpvPageSubtitle">Busca a la clienta, toca bono o producto y cobra a la derecha.</p>
+            <p class="page-subtitle" id="tpvPageSubtitle">Busca a la clienta, toca bono o producto y cobra. F2 efectivo · F3 tarjeta · F4 transferencia · F5 ticket · F6 caja.</p>
           </div>
           <button class="btn btn-outline btn-sm" type="button" id="tpvAbrirCajaBtn">Abrir caja de hoy</button>
         </div>
@@ -967,8 +967,8 @@
         <div class="form-group">
           <label class="form-label" for="genSemanaDias">Días a generar</label>
           <select class="form-input" id="genSemanaDias">
-            <option value="5" selected>Lunes a Viernes (5 días · 120 clases)</option>
-            <option value="6">Lunes a Sábado (6 días · 144 clases)</option>
+            <option value="5">Lunes a Viernes (5 días · 120 clases)</option>
+            <option value="6" selected>Lunes a Sábado (6 días · 144 clases)</option>
           </select>
         </div>
         <div class="form-group" style="background:var(--color-bg-soft); border:1px dashed var(--color-border); padding:.85rem 1rem;">
@@ -6425,6 +6425,12 @@
       } else if (e.key === 'F4') {
         e.preventDefault();
         document.getElementById('tpvCobrarTransferencia')?.click();
+      } else if (e.key === 'F5') {
+        e.preventDefault();
+        document.getElementById('tpvPrintTicketBtn')?.click();
+      } else if (e.key === 'F6') {
+        e.preventDefault();
+        document.getElementById('tpvPrintCajaBtn')?.click();
       }
     });
     document.getElementById('closeDevolverCobroModal')?.addEventListener('click', () => closeDevolverCobroModal(false));

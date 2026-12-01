@@ -326,7 +326,7 @@ async function loadHomeSections() {
   const root = document.getElementById('page-root');
   if (!root) return;
   try {
-    const response = await fetch('sections/home_zen.html');
+    const response = await fetch('sections/home_zen.html?v=23');
     if (!response.ok) throw new Error('No se pudo cargar la home.');
     root.innerHTML = await response.text();
     await loadPublicPlans();

@@ -1138,7 +1138,14 @@ body.nav-lock { overflow: hidden; }
   color: var(--ink-soft);
   font-family: var(--font-editorial);
   font-size: 1.2rem;
-  margin-bottom: 1.8rem;
+  margin-bottom: .7rem;
+  line-height: 1.5;
+}
+.donde-hours {
+  color: var(--ink-soft);
+  font-family: var(--font-editorial);
+  font-size: 1.05rem;
+  margin: 0 0 1.8rem;
   line-height: 1.5;
 }
 
