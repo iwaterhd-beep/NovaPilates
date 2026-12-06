@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=64" />
+  <link rel="stylesheet" href="portal.css?v=65" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-06-tpv-sala">
+<body class="portal-app" data-panel-build="2026-12-06-tpv-apuntar">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -162,7 +162,7 @@
 
             <div class="tpv-zone tpv-zone-sala">
               <div class="card-label">Sala ahora</div>
-              <p class="tpv-hint">Clase en curso y las siguientes de hoy. Lista e impresión sin salir del TPV.</p>
+              <p class="tpv-hint">Clase en curso y las siguientes de hoy. Con clienta seleccionada, Apuntar la mete en la plaza.</p>
               <div id="tpvSalaHoy" class="tpv-sala-grid"><p class="tpv-hint">Cargando horario de hoy…</p></div>
             </div>
 
@@ -3094,11 +3094,14 @@
         const ocup = ocupMap[c.id];
         const aforo = Number(c.aforo_max) || 0;
         const plazas = ocup == null ? (aforo ? `Hasta ${aforo}` : '') : `${ocup}/${aforo}`;
+        const cli = appState.selectedCliente;
+        const puedeApuntar = cli && cli.id && !tpvEsMostrador(cli);
         return `<article class="tpv-sala-card${tag === 'En sala' ? ' is-live' : ''}">
           <div class="tpv-sala-card-meta">${escHtml(tag)} · ${escHtml(tpvPadHora(start))} · ${escHtml(c.sala?.nombre || 'Sala')}</div>
           <div class="tpv-sala-card-title">${escHtml(titulo)}</div>
           ${plazas ? `<div class="tpv-sala-card-line">${escHtml(plazas)}</div>` : ''}
           <div class="tpv-sala-card-actions">
+            ${puedeApuntar ? `<button type="button" class="btn btn-primary btn-sm js-tpv-apuntar" data-id="${escHtml(c.id)}" data-nombre="${escHtml(titulo)}" data-hora="${escHtml(tpvPadHora(start))}">Apuntar</button>` : ''}
             <button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(c.id)}" data-nombre="${escHtml(titulo)}">Lista</button>
             <button type="button" class="btn btn-ghost btn-sm js-tpv-print-lista" data-id="${escHtml(c.id)}" data-nombre="${escHtml(titulo)}">Imprimir</button>
           </div>
@@ -3247,6 +3250,7 @@
         box.innerHTML = '<p>Selecciona una clienta, o Mostrador para tienda sin ficha.</p>';
         renderTpvBonos();
         tpvSyncPayButtons();
+        renderTpvSalaHoy();
         return;
       }
       box.className = 'tpv-selected-strip';
@@ -3265,6 +3269,7 @@
         `;
         renderTpvBonos();
         tpvSyncPayButtons();
+        renderTpvSalaHoy();
         return;
       }
       const telHref = tpvTelHref(c.telefono);
@@ -3289,6 +3294,7 @@
       `;
       renderTpvBonos();
       tpvSyncPayButtons();
+      renderTpvSalaHoy();
     }
 
     async function tpvSelectMostrador() {
@@ -6470,6 +6476,48 @@
         } catch (err) {
           toast(err.message || 'No se pudo marcar asistencia', 'error');
           btnTpvAsistio.disabled = false;
+        }
+        return;
+      }
+
+      const btnApuntar = e.target.closest('.js-tpv-apuntar');
+      if (btnApuntar) {
+        const claseId = btnApuntar.getAttribute('data-id');
+        const claseNombre = btnApuntar.getAttribute('data-nombre') || 'Clase';
+        const hora = btnApuntar.getAttribute('data-hora') || '';
+        const cli = appState.selectedCliente;
+        if (!claseId || !cli?.id || tpvEsMostrador(cli)) {
+          toast('Selecciona una clienta para apuntarla.', 'error');
+          return;
+        }
+        const quien = nombreClienteDisplay(cli);
+        if (!window.confirm(`¿Apuntar a ${quien} a ${claseNombre}${hora ? ` (${hora})` : ''}?`)) return;
+        btnApuntar.disabled = true;
+        try {
+          const { data, error } = await novaSupabase.rpc('staff_crear_reserva', {
+            p_cliente_id: cli.id,
+            p_clase_id: claseId
+          });
+          if (error) {
+            const m = error.message || '';
+            if (/function.*staff_crear_reserva|does not exist/i.test(m)) {
+              toast('Falta ejecutar en Supabase el SQL supabase_patch_staff_crear_reserva.sql', 'error');
+              return;
+            }
+            throw error;
+          }
+          if (data?.en_espera) {
+            toast(`${quien} entra en lista de espera (#${data.posicion_espera || '—'}).`, 'info');
+          } else {
+            toast(`${quien} apuntada a ${claseNombre}.`, 'success');
+          }
+          await Promise.all([
+            tpvLoadClienteMembresia(cli.id),
+            tpvLoadSalaHoy()
+          ]);
+        } catch (err) {
+          toast((typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo apuntar')), 'error');
+          btnApuntar.disabled = false;
         }
         return;
       }
