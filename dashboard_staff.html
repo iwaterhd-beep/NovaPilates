@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
   <link rel="stylesheet" href="portal.css?v=66" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-07-tpv-notas">
+<body class="portal-app" data-panel-build="2026-12-07-tpv-tras-bono">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -3147,6 +3147,73 @@
       }
     }
 
+    function tpvClaseSugeridaApuntar() {
+      const list = appState.tpvSalaHoy || [];
+      const now = Date.now();
+      const enCurso = list.filter((c) => {
+        const start = new Date(c.fecha_hora).getTime();
+        return Number.isFinite(start) && start <= now && now < tpvClaseFinMs(c);
+      });
+      if (enCurso.length) return enCurso[0];
+      return list.find((c) => new Date(c.fecha_hora).getTime() > now) || null;
+    }
+
+    async function tpvApuntarClienteAClase(cliente, clase, opts) {
+      if (!cliente?.id || tpvEsMostrador(cliente) || !clase?.id) {
+        toast('Selecciona una clienta para apuntarla.', 'error');
+        return false;
+      }
+      const titulo = opts?.nombre || clase.titulo || clase.disciplina?.nombre || 'Clase';
+      const hora = opts?.hora || (clase.fecha_hora ? tpvPadHora(new Date(clase.fecha_hora)) : '');
+      const quien = nombreClienteDisplay(cliente);
+      if (!opts?.sinConfirm) {
+        if (!window.confirm(`¿Apuntar a ${quien} a ${titulo}${hora ? ` (${hora})` : ''}?`)) return false;
+      }
+      try {
+        const { data, error } = await novaSupabase.rpc('staff_crear_reserva', {
+          p_cliente_id: cliente.id,
+          p_clase_id: clase.id
+        });
+        if (error) {
+          const m = error.message || '';
+          if (/function.*staff_crear_reserva|does not exist/i.test(m)) {
+            toast('Falta ejecutar en Supabase el SQL supabase_patch_staff_crear_reserva.sql', 'error');
+            return false;
+          }
+          throw error;
+        }
+        if (data?.en_espera) {
+          toast(`${quien} entra en lista de espera (#${data.posicion_espera || '—'}).`, 'info');
+        } else {
+          toast(`${quien} apuntada a ${titulo}.`, 'success');
+        }
+        await Promise.all([
+          tpvLoadClienteMembresia(cliente.id),
+          tpvLoadSalaHoy()
+        ]);
+        return true;
+      } catch (err) {
+        toast((typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo apuntar')), 'error');
+        return false;
+      }
+    }
+
+    async function tpvOfrecerApuntarTrasBono(cliente) {
+      if (!cliente?.id || tpvEsMostrador(cliente)) return;
+      await tpvLoadSalaHoy();
+      const clase = tpvClaseSugeridaApuntar();
+      if (!clase) return;
+      const ya = (appState.tpvClienteReservas || []).some((r) =>
+        String(r.clase_id || r.clase?.id) === String(clase.id)
+      );
+      if (ya) return;
+      const titulo = clase.titulo || clase.disciplina?.nombre || 'Clase';
+      const hora = tpvPadHora(new Date(clase.fecha_hora));
+      const quien = nombreClienteDisplay(cliente);
+      if (!window.confirm(`Membresía cobrada. ¿Apuntar a ${quien} a ${titulo} (${hora})?`)) return;
+      await tpvApuntarClienteAClase(cliente, clase, { nombre: titulo, hora, sinConfirm: true });
+    }
+
     function tpvReservasHtml(rows) {
       if (rows == null) return '<div class="tpv-client-meta">Cargando reservas…</div>';
       if (!rows.length) return '<div class="tpv-client-meta">Sin próximas reservas</div>';
@@ -3285,6 +3352,7 @@
         return;
       }
       const telHref = tpvTelHref(c.telefono);
+      const emHref = tpvTelHref(c.telefono_emergencia);
       const sinDni = !(c.dni && String(c.dni).trim());
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
@@ -3292,6 +3360,7 @@
             <div style="font-size:1rem;color:var(--color-cream)">${escHtml(nombreClienteDisplay(c))}</div>
             <div style="font-size:.78rem;color:var(--color-muted)">${escHtml(c.email || '')}</div>
             ${c.telefono ? `<div class="tpv-client-meta">${telHref ? `<a href="${escHtml(telHref)}">Tel. ${escHtml(c.telefono)}</a>` : `Tel. ${escHtml(c.telefono)}`}</div>` : ''}
+            ${c.telefono_emergencia ? `<div class="tpv-client-meta">${emHref ? `<a href="${escHtml(emHref)}">Emergencia ${escHtml(c.telefono_emergencia)}</a>` : `Emergencia ${escHtml(c.telefono_emergencia)}`}</div>` : ''}
             ${c.dni ? `<div class="tpv-client-meta">DNI ${escHtml(c.dni)}</div>` : '<div class="tpv-client-meta is-warn">Sin DNI · la factura para Holded sale incompleta</div>'}
             ${c.notas ? `<div class="tpv-client-meta is-note">${escHtml(c.notas)}</div>` : ''}
             ${tpvMembresiaHtml(appState.tpvClienteBono)}
@@ -3806,6 +3875,9 @@
           tpvRefreshCajaHint(),
           cliente?.id ? tpvLoadClienteMembresia(cliente.id) : Promise.resolve()
         ]);
+        if (bonoLine && cliente?.id && !tpvEsMostrador(cliente)) {
+          await tpvOfrecerApuntarTrasBono(cliente);
+        }
       } catch (err) {
         if (appState.tpvPrintWin && !appState.tpvPrintWin.closed) {
           try { appState.tpvPrintWin.close(); } catch (_) {}
@@ -6544,39 +6616,10 @@
         const claseNombre = btnApuntar.getAttribute('data-nombre') || 'Clase';
         const hora = btnApuntar.getAttribute('data-hora') || '';
         const cli = appState.selectedCliente;
-        if (!claseId || !cli?.id || tpvEsMostrador(cli)) {
-          toast('Selecciona una clienta para apuntarla.', 'error');
-          return;
-        }
-        const quien = nombreClienteDisplay(cli);
-        if (!window.confirm(`¿Apuntar a ${quien} a ${claseNombre}${hora ? ` (${hora})` : ''}?`)) return;
+        const clase = (appState.tpvSalaHoy || []).find((x) => String(x.id) === String(claseId)) || { id: claseId, titulo: claseNombre };
         btnApuntar.disabled = true;
-        try {
-          const { data, error } = await novaSupabase.rpc('staff_crear_reserva', {
-            p_cliente_id: cli.id,
-            p_clase_id: claseId
-          });
-          if (error) {
-            const m = error.message || '';
-            if (/function.*staff_crear_reserva|does not exist/i.test(m)) {
-              toast('Falta ejecutar en Supabase el SQL supabase_patch_staff_crear_reserva.sql', 'error');
-              return;
-            }
-            throw error;
-          }
-          if (data?.en_espera) {
-            toast(`${quien} entra en lista de espera (#${data.posicion_espera || '—'}).`, 'info');
-          } else {
-            toast(`${quien} apuntada a ${claseNombre}.`, 'success');
-          }
-          await Promise.all([
-            tpvLoadClienteMembresia(cli.id),
-            tpvLoadSalaHoy()
-          ]);
-        } catch (err) {
-          toast((typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo apuntar')), 'error');
-          btnApuntar.disabled = false;
-        }
+        const ok = await tpvApuntarClienteAClase(cli, clase, { nombre: claseNombre, hora });
+        if (!ok) btnApuntar.disabled = false;
         return;
       }
 
