@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=68" />
+  <link rel="stylesheet" href="portal.css?v=69" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-07-tpv-nombre-click">
+<body class="portal-app" data-panel-build="2026-12-07-tpv-sala-live">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -138,7 +138,7 @@
         <div class="page-header page-header--calendar">
           <div>
             <h1 class="page-title">TPV</h1>
-            <p class="page-subtitle" id="tpvPageSubtitle">Busca a la clienta, toca bono o producto y cobra. F2 efectivo · F3 tarjeta · F4 transferencia · F5 ticket · F6 caja.</p>
+            <p class="page-subtitle" id="tpvPageSubtitle">Busca a la clienta, toca bono o producto y cobra. F7 clienta · F2 efectivo · F3 tarjeta · F4 transferencia · F5 ticket · F6 caja.</p>
           </div>
           <button class="btn btn-outline btn-sm" type="button" id="tpvAbrirCajaBtn">Abrir caja de hoy</button>
         </div>
@@ -162,7 +162,7 @@
 
             <div class="tpv-zone tpv-zone-sala">
               <div class="card-label">Sala ahora</div>
-              <p class="tpv-hint">Clase en curso y las siguientes de hoy. Con clienta seleccionada, Apuntar la mete en la plaza.</p>
+              <p class="tpv-hint">Clase en curso y las siguientes de hoy. Toca un nombre para abrir la ficha. Se actualiza sola.</p>
               <div id="tpvSalaHoy" class="tpv-sala-grid"><p class="tpv-hint">Cargando horario de hoy…</p></div>
             </div>
 
@@ -1782,6 +1782,7 @@
       tpvSalaHoy: [],
       tpvSalaOcup: {},
       tpvSalaNombres: {},
+      tpvSalaLoading: false,
       tpvMostrador: null,
       lastTicket: null,
       tpvPrintWin: null,
@@ -3098,7 +3099,8 @@
         const nombresHtml = tpvNombresClaseHtml(c.id);
         const cli = appState.selectedCliente;
         const puedeApuntar = cli && cli.id && !tpvEsMostrador(cli);
-        return `<article class="tpv-sala-card${tag === 'En sala' ? ' is-live' : ''}">
+        const enEsta = cli?.id && (appState.tpvSalaNombres?.[c.id] || []).some((r) => r.id && String(r.id) === String(cli.id));
+        return `<article class="tpv-sala-card${tag === 'En sala' ? ' is-live' : ''}${enEsta ? ' is-mine' : ''}">`
           <div class="tpv-sala-card-meta">${escHtml(tag)} · ${escHtml(tpvPadHora(start))} · ${escHtml(c.sala?.nombre || 'Sala')}</div>
           <div class="tpv-sala-card-title">${escHtml(titulo)}</div>
           ${plazas ? `<div class="tpv-sala-card-line">${escHtml(plazas)}</div>` : ''}
@@ -3118,7 +3120,9 @@
     }
 
     async function tpvLoadSalaHoy() {
+      if (appState.tpvSalaLoading) return;
       const box = document.getElementById('tpvSalaHoy');
+      appState.tpvSalaLoading = true;
       try {
         const inicioIso = novaInicioDiaMadridIso();
         const fin = new Date(new Date(inicioIso).getTime() + 26 * 3600 * 1000);
@@ -3167,6 +3171,8 @@
       } catch (err) {
         console.warn('Sala TPV', err);
         if (box) box.innerHTML = '<p class="tpv-hint">No se pudo cargar el horario de hoy.</p>';
+      } finally {
+        appState.tpvSalaLoading = false;
       }
     }
 
@@ -6731,6 +6737,7 @@
         const search = document.getElementById('tpvClientSearch');
         if (search) search.value = '';
         renderTpvClientResults('');
+        document.getElementById('tpvSelectedClient')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         return;
       }
 
@@ -6954,6 +6961,13 @@
       if (tab !== 'tpv') return;
       const modal = document.getElementById('tpvCobroConfirmModal');
       if (modal?.classList.contains('open')) return;
+      if (e.key === 'F7') {
+        e.preventDefault();
+        const search = document.getElementById('tpvClientSearch');
+        search?.focus();
+        search?.select();
+        return;
+      }
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'F2') {
@@ -7920,6 +7934,13 @@
       setTab(TAB_LABELS[hashTab] ? hashTab : 'tpv', { pushHash: true });
       renderTpvCart();
       await tpvRefreshCajaHint();
+      setInterval(() => {
+        const tab = (location.hash || '').replace(/^#/, '') || 'tpv';
+        if (tab !== 'tpv') return;
+        if (appState.tpvCobrando) return;
+        if (document.querySelector('.modal-overlay.open')) return;
+        tpvLoadSalaHoy();
+      }, 45000);
     }
     bootstrap().catch((e) => toast(e.message || 'Error de carga', 'error'));
       function getNextMondayDateStr() {

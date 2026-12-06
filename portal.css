@@ -1066,6 +1066,9 @@ select.form-input { appearance: none; cursor: pointer; }
   border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
   background: color-mix(in srgb, var(--color-accent-lt) 32%, #ffffff);
 }
+.tpv-sala-card.is-mine {
+  outline: 1px solid var(--color-accent);
+}
 .tpv-sala-card-meta {
   font-size: 0.62rem;
   letter-spacing: 0.12em;
