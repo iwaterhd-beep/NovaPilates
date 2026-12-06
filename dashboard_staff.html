@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
   <link rel="stylesheet" href="portal.css?v=63" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-06-tpv-clase">
+<body class="portal-app" data-panel-build="2026-12-06-tpv-asistio">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -78,7 +78,10 @@
         <div class="card clases-shell staff-cal-detail" id="clasesDetailZone" hidden>
           <div class="clases-zone clases-detail-split">
             <div class="clases-detail-col">
-              <div class="card-label">Asistencia</div>
+              <div class="card-label" style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
+                <span>Asistencia</span>
+                <button type="button" class="btn btn-outline btn-sm" id="printListaAsistenciaBtn">Imprimir lista</button>
+              </div>
               <p id="asistenciaInfo" class="clases-detail-hint">Elige una clase del horario.</p>
               <div class="table-wrap">
                 <table><thead><tr><th>Cliente</th><th>Email</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="rowsAsistencia"><tr><td colspan="4">Sin clase seleccionada</td></tr></tbody></table>
@@ -1804,6 +1807,7 @@
       devolucionesAll: [],
       valesRegaloAll: [],
       devolucionCobroMap: {},
+      asistenciaPrint: null,
       finanzasConDevoluciones: true,
       cajasHistorial: []
     };
@@ -3072,13 +3076,24 @@
       }).join('');
     }
 
+    function tpvReservaHoyConfirmada(rows) {
+      return (rows || []).find((x) => {
+        if (!x?.id || x.lista_espera || !x.clase?.fecha_hora) return false;
+        return novaFechaMadrid(new Date(x.clase.fecha_hora)) === novaFechaMadrid();
+      }) || null;
+    }
+
     function tpvProximaReservaAsistencia(rows) {
       const r = (rows || []).find((x) => x.clase?.id && !x.lista_espera);
       if (!r) return '';
       const cl = r.clase;
       const d = new Date(cl.fecha_hora);
       const hora = Number.isNaN(d.getTime()) ? '' : tpvPadHora(d);
-      return `<button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(cl.id)}" data-nombre="${escHtml(cl.titulo || 'Clase')}">Asistencia${hora ? ` ${escHtml(hora)}` : ''}</button>`;
+      const hoy = tpvReservaHoyConfirmada(rows);
+      const asistio = hoy
+        ? `<button type="button" class="btn btn-primary btn-sm js-tpv-asistio" data-reserva="${escHtml(hoy.id)}">Asistió</button>`
+        : '';
+      return `${asistio}<button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(cl.id)}" data-nombre="${escHtml(cl.titulo || 'Clase')}">Lista${hora ? ` ${escHtml(hora)}` : ''}</button>`;
     }
 
     function tpvMembresiaHtml(rows) {
@@ -5345,7 +5360,7 @@
     async function loadAsistenciaClase(claseId, claseNombre) {
       const { data, error } = await novaSupabase
         .from('reservas')
-        .select('id,estado,lista_espera,posicion_espera,perfil_id,perfil:perfil_id(nombre,email)')
+        .select('id,estado,lista_espera,posicion_espera,perfil_id,perfil:perfil_id(nombre,apellidos,email,telefono)')
         .eq('clase_id', claseId)
         .order('fecha_reserva', { ascending: true });
       if (error) throw error;
@@ -5361,10 +5376,11 @@
         .filter(r => r.lista_espera && r.estado === 'confirmada')
         .sort((a, b) => (a.posicion_espera || 9999) - (b.posicion_espera || 9999));
 
+      appState.asistenciaPrint = { claseNombre, normales, espera };
       const rows = document.getElementById('rowsAsistencia');
       rows.innerHTML = normales.map(r => `
         <tr>
-          <td>${escHtml(r.perfil?.nombre || '-')}</td>
+          <td>${escHtml(nombreClienteDisplay(r.perfil) || r.perfil?.nombre || '-')}</td>
           <td>${escHtml(r.perfil?.email || '-')}</td>
           <td>${escHtml(r.estado)}</td>
           <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
@@ -5380,7 +5396,7 @@
       rowsW.innerHTML = espera.map((r, idx) => `
         <tr draggable="true" data-reserva-id="${escHtml(r.id)}" data-posicion="${escHtml(r.posicion_espera || idx + 1)}">
           <td style="font-weight:600;cursor:grab;">&#x2630; #${escHtml(r.posicion_espera || idx + 1)}</td>
-          <td>${escHtml(r.perfil?.nombre || '-')}</td>
+          <td>${escHtml(nombreClienteDisplay(r.perfil) || r.perfil?.nombre || '-')}</td>
           <td>${escHtml(r.perfil?.email || '-')}</td>
           <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm js-wait-promote" data-id="${escHtml(r.id)}">Promover</button>
@@ -5391,6 +5407,57 @@
       rowsW.dataset.claseId = claseId;
       rowsW.dataset.claseNombre = claseNombre;
       bindWaitlistDragAndDrop();
+    }
+
+    function asistenciaEstadoLabel(estado) {
+      const map = { confirmada: 'Confirmada', asistida: 'Asistió', no_asistio: 'No asistió', cancelada: 'Cancelada' };
+      return map[estado] || String(estado || '—');
+    }
+
+    function printListaAsistencia() {
+      const info = appState.asistenciaPrint;
+      if (!info?.claseNombre) {
+        toast('Elige una clase del horario para imprimir la lista.', 'info');
+        return;
+      }
+      const fila = (r, extra) => {
+        const nom = nombreClienteDisplay(r.perfil) || r.perfil?.nombre || '—';
+        const tel = r.perfil?.telefono || '';
+        return `<tr><td class="item">${escHtml(nom)}${tel ? `<div class="item-sub">${escHtml(tel)}</div>` : ''}</td><td class="right">${escHtml(extra)}</td></tr>`;
+      };
+      const filas = (info.normales || []).map((r) => fila(r, asistenciaEstadoLabel(r.estado))).join('');
+      const espera = (info.espera || []).map((r, i) => fila(r, `#${r.posicion_espera || i + 1}`)).join('');
+      const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Lista ${escHtml(info.claseNombre)}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; width: 80mm; max-width: 80mm; margin: 0 auto; padding: 8mm 5mm 10mm; color: #262626; font-size: 11px; line-height: 1.4; }
+  .brand { text-align: center; font-family: Georgia, serif; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .ticket-no { text-align: center; font-size: 10px; margin: 2.5mm 0 1mm; }
+  .sep { border-top: 1px dashed #C4BEB2; margin: 2.5mm 0; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 1.4mm 0; vertical-align: top; border-bottom: 1px dotted #ddd; }
+  td.right { text-align: right; white-space: nowrap; font-size: 9px; color: #59524C; }
+  .item { font-weight: 700; font-size: 11px; }
+  .item-sub { font-weight: 400; font-size: 9px; color: #59524C; }
+  .k { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #59524C; margin: 2mm 0 1mm; }
+  @media print { @page { size: 80mm auto; margin: 0; } html, body { width: 80mm; } }
+</style>
+</head>
+<body>
+  <div class="brand">NŌVA PILATES</div>
+  <div class="ticket-no">${escHtml(info.claseNombre)}</div>
+  <div class="sep"></div>
+  <div class="k">Confirmadas (${(info.normales || []).length})</div>
+  <table>${filas || '<tr><td>Nadie apuntada</td></tr>'}</table>
+  ${(info.espera || []).length ? `<div class="sep"></div><div class="k">Lista de espera (${info.espera.length})</div><table>${espera}</table>` : ''}
+</body>
+</html>`;
+      const w = tpvAbrirVentanaImpresion(html);
+      tpvImprimirVentana(w);
     }
 
     async function renumerarListaEspera(claseId) {
@@ -6303,6 +6370,23 @@
         return;
       }
 
+      const btnTpvAsistio = e.target.closest('.js-tpv-asistio');
+      if (btnTpvAsistio) {
+        const reservaId = btnTpvAsistio.getAttribute('data-reserva');
+        if (!reservaId) return;
+        btnTpvAsistio.disabled = true;
+        try {
+          const { error } = await novaSupabase.rpc('marcar_asistencia', { p_reserva_id: reservaId, p_asistio: true });
+          if (error) throw error;
+          toast('Asistencia marcada', 'success');
+          if (appState.selectedCliente?.id) await tpvLoadClienteMembresia(appState.selectedCliente.id);
+        } catch (err) {
+          toast(err.message || 'No se pudo marcar asistencia', 'error');
+          btnTpvAsistio.disabled = false;
+        }
+        return;
+      }
+
       const btnIrAsistencia = e.target.closest('.js-tpv-ir-asistencia');
       if (btnIrAsistencia) {
         const claseId = btnIrAsistencia.getAttribute('data-id');
@@ -6451,6 +6535,9 @@
     });
     document.getElementById('tpvPrintCajaBtn')?.addEventListener('click', () => {
       printCajaHoy();
+    });
+    document.getElementById('printListaAsistenciaBtn')?.addEventListener('click', () => {
+      printListaAsistencia();
     });
     document.getElementById('tpvLastTicket')?.addEventListener('click', async (e) => {
       const btnTicket = e.target.closest('.js-tpv-ver-ticket');
