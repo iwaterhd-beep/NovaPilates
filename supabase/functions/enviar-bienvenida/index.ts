@@ -43,7 +43,8 @@ function buildWelcomeHtml(nombre: string): string {
   const safeName = escapeHtml(nombre);
   const instagram =
     Deno.env.get("EMAIL_INSTAGRAM_URL") || "https://www.instagram.com/novapilatestudios/";
-  const whatsapp = Deno.env.get("EMAIL_WHATSAPP_URL") || "https://wa.me/";
+  const whatsappRaw = (Deno.env.get("EMAIL_WHATSAPP_URL") || "").trim();
+  const whatsapp = /^https:\/\/wa\.me\/\d+/i.test(whatsappRaw) ? whatsappRaw : "";
   const maps = Deno.env.get("EMAIL_MAPS_URL") || MAPS_URL;
   const studioImg = Deno.env.get("EMAIL_STUDIO_IMAGE_URL") || STUDIO_IMG_URL;
 
@@ -151,8 +152,8 @@ function buildWelcomeHtml(nombre: string): string {
                 <tr>
                   <td align="center" style="padding:0 24px 28px;font-family:Arial,Helvetica,sans-serif;font-size:13px;">
                     <a href="${escapeHtml(instagram)}" style="color:#4a453f;text-decoration:none;margin:0 10px;">Instagram</a>
-                    <span style="color:#c4b8a8;">·</span>
-                    <a href="${escapeHtml(whatsapp)}" style="color:#4a453f;text-decoration:none;margin:0 10px;">WhatsApp</a>
+                    ${whatsapp ? `<span style="color:#c4b8a8;">·</span>
+                    <a href="${escapeHtml(whatsapp)}" style="color:#4a453f;text-decoration:none;margin:0 10px;">WhatsApp</a>` : ''}
                     <span style="color:#c4b8a8;">·</span>
                     <a href="${escapeHtml(maps)}" style="color:#4a453f;text-decoration:none;margin:0 10px;">Ubicación</a>
                   </td>

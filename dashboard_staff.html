@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=61" />
+  <link rel="stylesheet" href="portal.css?v=62" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-01-sabado">
+<body class="portal-app" data-panel-build="2026-12-06-tpv-bono">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -1765,6 +1765,7 @@
       tiposBono: [],
       tiposBonoAll: [],
       selectedCliente: null,
+      tpvClienteBono: null,
       tpvMostrador: null,
       lastTicket: null,
       tpvPrintWin: null,
@@ -2274,7 +2275,9 @@
       await loadCatalogs();
       if (appState.createUserSource === 'tpv') {
         appState.selectedCliente = appState.clientes.find(c => c.email === email) || null;
+        appState.tpvClienteBono = [];
         renderTpvSelectedClient();
+        if (appState.selectedCliente?.id) tpvLoadClienteMembresia(appState.selectedCliente.id);
       }
       closeNuevoClienteModal();
       toast(
@@ -3034,10 +3037,62 @@
       return String(c?.email || '').toLowerCase() === TPV_MOSTRADOR_EMAIL;
     }
 
+    function tpvFmtVenceCorta(fecha) {
+      if (!fecha) return '';
+      const d = new Date(`${fecha}T12:00:00`);
+      if (Number.isNaN(d.getTime())) return String(fecha);
+      return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    }
+
+    function tpvTelHref(tel) {
+      const digits = String(tel || '').replace(/[^\d+]/g, '');
+      return digits ? `tel:${digits}` : '';
+    }
+
+    function tpvMembresiaHtml(rows) {
+      if (rows == null) return '<div class="tpv-client-meta">Cargando membresía…</div>';
+      if (!rows.length) return '<div class="tpv-client-meta">Sin membresía activa</div>';
+      return rows.map((b) => {
+        const tot = b.sesiones_totales;
+        const usadas = Number(b.sesiones_usadas) || 0;
+        const rest = tot == null
+          ? 'ilimitado'
+          : `${Math.max(0, Number(tot) - usadas)} restantes (${usadas}/${tot})`;
+        const caduca = b.fecha_fin && new Date(`${b.fecha_fin}T23:59:59`) < new Date();
+        const vence = b.fecha_fin ? ` · vence ${tpvFmtVenceCorta(b.fecha_fin)}` : '';
+        return `<div class="tpv-client-meta${caduca ? ' is-warn' : ''}">${escHtml(b.tipo_bono?.nombre || 'Membresía')} · ${escHtml(rest)}${escHtml(vence)}${caduca ? ' · caducada' : ''}</div>`;
+      }).join('');
+    }
+
+    async function tpvLoadClienteMembresia(clienteId) {
+      if (!clienteId || tpvEsMostrador(appState.selectedCliente)) {
+        appState.tpvClienteBono = [];
+        return;
+      }
+      try {
+        const { data, error } = await novaSupabase
+          .from('bonos_activos')
+          .select('id,sesiones_totales,sesiones_usadas,fecha_fin,tipo_bono:tipo_bono_id(nombre)')
+          .eq('perfil_id', clienteId)
+          .eq('activo', true)
+          .order('fecha_fin', { ascending: false })
+          .limit(5);
+        if (error) throw error;
+        if (appState.selectedCliente?.id !== clienteId) return;
+        appState.tpvClienteBono = data || [];
+      } catch (err) {
+        console.warn('Membresía TPV', err);
+        if (appState.selectedCliente?.id !== clienteId) return;
+        appState.tpvClienteBono = [];
+      }
+      renderTpvSelectedClient();
+    }
+
     function renderTpvSelectedClient() {
       const box = document.getElementById('tpvSelectedClient');
       const c = appState.selectedCliente;
       if (!c) {
+        appState.tpvClienteBono = null;
         box.className = 'tpv-selected-strip empty-state';
         box.innerHTML = '<p>Selecciona una clienta, o Mostrador para tienda sin ficha.</p>';
         renderTpvBonos();
@@ -3062,16 +3117,20 @@
         tpvSyncPayButtons();
         return;
       }
+      const telHref = tpvTelHref(c.telefono);
+      const sinDni = !(c.dni && String(c.dni).trim());
       box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
           <div>
             <div style="font-size:1rem;color:var(--color-cream)">${escHtml(nombreClienteDisplay(c))}</div>
             <div style="font-size:.78rem;color:var(--color-muted)">${escHtml(c.email || '')}</div>
-            ${c.telefono ? `<div style="font-size:.75rem;color:var(--color-muted);margin-top:.25rem;">Tel. ${escHtml(c.telefono)}</div>` : ''}
-            ${c.dni ? `<div style="font-size:.75rem;color:var(--color-muted);">DNI ${escHtml(c.dni)}</div>` : ''}
+            ${c.telefono ? `<div class="tpv-client-meta">${telHref ? `<a href="${escHtml(telHref)}">Tel. ${escHtml(c.telefono)}</a>` : `Tel. ${escHtml(c.telefono)}`}</div>` : ''}
+            ${c.dni ? `<div class="tpv-client-meta">DNI ${escHtml(c.dni)}</div>` : '<div class="tpv-client-meta is-warn">Sin DNI · la factura para Holded sale incompleta</div>'}
+            ${tpvMembresiaHtml(appState.tpvClienteBono)}
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;">
             <span class="badge badge-accent">Seleccionado</span>
+            ${sinDni ? `<button type="button" class="btn btn-outline btn-sm js-editar-cliente" data-id="${escHtml(c.id)}">Completar DNI</button>` : ''}
             <button type="button" class="btn btn-ghost btn-sm js-tpv-clear-client">Quitar</button>
           </div>
         </div>
@@ -3130,10 +3189,17 @@
       return (appState.tpvCart || []).reduce((s, l) => s + tpvLineImporte(l), 0);
     }
 
-    function tpvAddBonoToCart(b) {
+    function tpvAddBonoToCart(b, opts) {
       if (tpvEsMostrador(appState.selectedCliente)) {
         toast('La venta de mostrador no admite membresías. Elige una clienta.', 'error');
         return;
+      }
+      const vigentes = Array.isArray(appState.tpvClienteBono) ? appState.tpvClienteBono : [];
+      if (!opts?.silencioso && vigentes.length) {
+        const nombres = vigentes.map((x) => x.tipo_bono?.nombre).filter(Boolean).join(', ');
+        if (!window.confirm(`Esta clienta ya tiene membresía activa${nombres ? ` (${nombres})` : ''}. ¿Añadir otra al ticket?`)) {
+          return;
+        }
       }
       const existingBono = (appState.tpvCart || []).find((l) => l.kind === 'bono');
       if (existingBono) {
@@ -3563,7 +3629,12 @@
             console.warn('Email bono TPV', mailEx);
           }
         }
-        await Promise.all([loadBonos(), loadFinanzas(), tpvRefreshCajaHint()]);
+        await Promise.all([
+          loadBonos(),
+          loadFinanzas(),
+          tpvRefreshCajaHint(),
+          cliente?.id ? tpvLoadClienteMembresia(cliente.id) : Promise.resolve()
+        ]);
       } catch (err) {
         if (appState.tpvPrintWin && !appState.tpvPrintWin.closed) {
           try { appState.tpvPrintWin.close(); } catch (_) {}
@@ -3781,7 +3852,12 @@
           }
         }
         toast('Cobro anulado', 'success');
-        await Promise.all([loadBonos(), loadFinanzas(), tpvRefreshCajaHint()]);
+        await Promise.all([
+          loadBonos(),
+          loadFinanzas(),
+          tpvRefreshCajaHint(),
+          appState.selectedCliente?.id ? tpvLoadClienteMembresia(appState.selectedCliente.id) : Promise.resolve()
+        ]);
       } catch (err) {
         toast((typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo anular')), 'error');
       }
@@ -4120,10 +4196,11 @@
             skipped += 1;
             return;
           }
-          tpvAddBonoToCart(cat);
+          tpvAddBonoToCart(cat, { silencioso: true });
         }
       });
       renderTpvSelectedClient();
+      if (cliente.id) tpvLoadClienteMembresia(cliente.id);
       renderTpvCart();
       const search = document.getElementById('tpvClientSearch');
       if (search) search.value = '';
@@ -6192,7 +6269,9 @@
       const btnSelectClient = e.target.closest('.js-tpv-select-client');
       if (btnSelectClient) {
         appState.selectedCliente = appState.clientes.find(c => c.id === btnSelectClient.dataset.id) || null;
+        appState.tpvClienteBono = null;
         renderTpvSelectedClient();
+        if (appState.selectedCliente?.id) tpvLoadClienteMembresia(appState.selectedCliente.id);
         const search = document.getElementById('tpvClientSearch');
         if (search) search.value = '';
         renderTpvClientResults('');
@@ -6201,6 +6280,7 @@
 
       if (e.target.closest('.js-tpv-clear-client')) {
         appState.selectedCliente = null;
+        appState.tpvClienteBono = null;
         renderTpvSelectedClient();
         return;
       }
@@ -6700,6 +6780,10 @@
         }
         toast('Ficha de cliente actualizada', 'success');
         await loadCatalogs();
+        if (appState.selectedCliente?.id === clienteId) {
+          appState.selectedCliente = (appState.clientes || []).find((x) => x.id === clienteId) || appState.selectedCliente;
+          renderTpvSelectedClient();
+        }
       } catch (err) {
         toast(err.message || 'No se pudo guardar la ficha', 'error');
       }

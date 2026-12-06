@@ -949,6 +949,20 @@ select.form-input { appearance: none; cursor: pointer; }
 .tpv-selected-strip.empty-state p {
   margin: 0;
 }
+.tpv-client-meta {
+  font-size: .75rem;
+  color: var(--color-muted);
+  margin-top: .25rem;
+}
+.tpv-client-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tpv-client-meta.is-warn {
+  color: #b45309;
+  font-weight: 600;
+}
 #tpvSelectedClient.empty-state::before {
   content: '';
   width: 42px;
