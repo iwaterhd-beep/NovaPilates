@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Cache-Control" content="no-store, max-age=0" />
   <title>Panel Staff — NŌVA Pilates Studio</title>
   <meta name="description" content="Panel de gestión del estudio: clientes, clases, TPV y asistencia." />
@@ -14,10 +14,11 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=71" />
+  <link rel="stylesheet" href="portal.css?v=72" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-07-tpv-atajos">
-  <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
+<body class="portal-app staff-panel" data-panel-build="2026-12-07-staff-movil">
+  <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button>
+  <div class="staff-nav-backdrop" id="staffNavBackdrop" hidden></div>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
     <div class="sidebar-user">
@@ -1472,9 +1473,29 @@
   <script src="/js/cookies-consent.js"></script>
   <script>
     const sidebarEl = document.getElementById('sidebar');
-    document.getElementById('sidebarToggle').addEventListener('click', () => sidebarEl.classList.toggle('open'));
+    const staffNavBackdrop = document.getElementById('staffNavBackdrop');
+    function setStaffNavOpen(open) {
+      sidebarEl.classList.toggle('open', open);
+      document.body.classList.toggle('nav-open', open);
+      const toggle = document.getElementById('sidebarToggle');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+      }
+      if (staffNavBackdrop) staffNavBackdrop.hidden = !open;
+    }
+    function closeStaffNav() {
+      setStaffNavOpen(false);
+    }
+    document.getElementById('sidebarToggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      setStaffNavOpen(!sidebarEl.classList.contains('open'));
+    });
+    staffNavBackdrop?.addEventListener('click', closeStaffNav);
     document.addEventListener('click', (e) => {
-      if (!sidebarEl.contains(e.target) && !e.target.closest('#sidebarToggle')) sidebarEl.classList.remove('open');
+      if (!sidebarEl.classList.contains('open')) return;
+      if (sidebarEl.contains(e.target) || e.target.closest('#sidebarToggle')) return;
+      closeStaffNav();
     });
     document.getElementById('logoutBtn').addEventListener('click', () => signOut());
 
@@ -1689,13 +1710,14 @@
       if (tab === 'tpv') {
         tpvRefreshCajaHint();
         tpvLoadSalaHoy();
-        if (!appState.selectedCliente) {
+        if (!appState.selectedCliente && window.matchMedia('(min-width: 1101px)').matches) {
           requestAnimationFrame(() => document.getElementById('tpvClientSearch')?.focus());
         }
       }
       if (tab === 'finanzas') loadFinanzas();
       if (tab === 'productos') renderProductosAdminRows();
       if (tab === 'ajustes') loadFacturacionConfig();
+      closeStaffNav();
     }
 
     function fmtEuroCaja(n) {
