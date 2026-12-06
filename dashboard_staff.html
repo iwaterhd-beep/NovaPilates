@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=69" />
+  <link rel="stylesheet" href="portal.css?v=70" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-07-tpv-sala-live">
+<body class="portal-app" data-panel-build="2026-12-07-tpv-dup">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -1137,6 +1137,7 @@
           <div class="form-group">
             <label class="form-label" for="modalNuevoEmail">Email</label>
             <input class="form-input" id="modalNuevoEmail" type="email" placeholder="persona@correo.com" required />
+            <p id="nuevoClienteDupHint" class="form-hint tpv-dup-hint" hidden></p>
           </div>
           <div class="form-group form-group--hint">
             <label class="form-label" for="modalNuevoPassword">Contraseña</label>
@@ -2014,6 +2015,11 @@
       initDobSelects('modalNuevoNac');
       clearDob('modalNuevoNac');
       resetNuevoClienteFoto();
+      const dupHint = document.getElementById('nuevoClienteDupHint');
+      if (dupHint) {
+        dupHint.hidden = true;
+        dupHint.textContent = '';
+      }
       document.getElementById('nuevoClienteModal').classList.add('open');
     }
 
@@ -2183,6 +2189,73 @@
       await perfilesUpdateConFallbackSchema(perfilId, updatePro, updateBase);
     }
 
+    function compactTelDup(valor) {
+      return String(valor || '').replace(/\D/g, '').replace(/^00/, '').replace(/^34/, '');
+    }
+
+    function compactDniDup(valor) {
+      return String(valor || '').replace(/[\s.\-]/g, '').toUpperCase();
+    }
+
+    function buscarFichasDuplicadas({ email, telefono, dni }) {
+      const emailL = String(email || '').trim().toLowerCase();
+      const tel = compactTelDup(telefono);
+      const dniN = compactDniDup(dni);
+      const hits = [];
+      (appState.clientes || []).forEach((c) => {
+        const por = [];
+        if (emailL && String(c.email || '').toLowerCase() === emailL) por.push('email');
+        if (tel.length >= 7 && compactTelDup(c.telefono) === tel) por.push('teléfono');
+        if (dniN.length >= 7 && compactDniDup(c.dni) === dniN) por.push('DNI');
+        if (por.length) hits.push({ cliente: c, por });
+      });
+      return hits;
+    }
+
+    function refrescarAvisoFichaDuplicada() {
+      const hits = buscarFichasDuplicadas({
+        email: document.getElementById('modalNuevoEmail')?.value,
+        telefono: document.getElementById('modalNuevoTelefono')?.value,
+        dni: document.getElementById('modalNuevoDni')?.value
+      });
+      const el = document.getElementById('nuevoClienteDupHint');
+      if (!el) return hits;
+      if (!hits.length) {
+        el.hidden = true;
+        el.textContent = '';
+        return hits;
+      }
+      const h = hits[0];
+      el.hidden = false;
+      el.textContent = `Ya existe ${nombreClienteDisplay(h.cliente)} (${h.por.join(', ')}). Si es la misma persona, abre esa ficha.`;
+      return hits;
+    }
+
+    async function abrirFichaExistenteDesdeAlta(cliente) {
+      const fromTpv = appState.createUserSource === 'tpv';
+      closeNuevoClienteModal();
+      if (fromTpv) {
+        setTab('tpv');
+        appState.selectedCliente = (appState.clientes || []).find((x) => x.id === cliente.id) || cliente;
+        appState.tpvClienteBono = null;
+        appState.tpvClienteReservas = null;
+        renderTpvSelectedClient();
+        if (appState.selectedCliente?.id) tpvLoadClienteMembresia(appState.selectedCliente.id);
+        document.getElementById('tpvSelectedClient')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        toast('Ficha existente abierta en el TPV.', 'info');
+        return;
+      }
+      setTab('usuarios');
+      const sel = document.getElementById('editClienteSelect');
+      if (sel) sel.value = cliente.id;
+      try {
+        await loadClienteDetalleById(cliente.id);
+        document.getElementById('cardFichaCliente')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        toast(err.message || 'No se pudo abrir la ficha', 'error');
+      }
+    }
+
     async function crearUsuarioDetallado() {
       const fromTpv = appState.createUserSource === 'tpv';
       const isAdmin = staffProfile.rol === 'admin';
@@ -2210,6 +2283,19 @@
       const fechaCheck = getDobIso('modalNuevoNac');
       if (fechaCheck === '__incomplete__' || fechaCheck === '__invalid__') {
         toast('Completa bien la fecha de nacimiento (día, mes y año) o déjala vacía.', 'error');
+        return;
+      }
+
+      const dups = refrescarAvisoFichaDuplicada();
+      const dupSinEmail = dups.find((h) => h.por.some((p) => p !== 'email'));
+      if (dupSinEmail) {
+        const quien = nombreClienteDisplay(dupSinEmail.cliente);
+        const via = dupSinEmail.por.filter((p) => p !== 'email').join(' y ');
+        if (window.confirm(`Ese ${via} ya está en la ficha de ${quien}. ¿Abrir esa ficha en vez de crear otra?`)) {
+          await abrirFichaExistenteDesdeAlta(dupSinEmail.cliente);
+          return;
+        }
+        toast('Cambia el teléfono o el DNI, o abre la ficha que ya existe. No se crea un duplicado.', 'error');
         return;
       }
 
@@ -7137,6 +7223,10 @@
       } catch (err) {
         toast(err.message || 'No se pudo crear el usuario', 'error');
       }
+    });
+    ['modalNuevoEmail', 'modalNuevoTelefono', 'modalNuevoDni'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', () => refrescarAvisoFichaDuplicada());
+      document.getElementById(id)?.addEventListener('blur', () => refrescarAvisoFichaDuplicada());
     });
     document.getElementById('editClienteSelect').addEventListener('change', async (e) => {
       try {

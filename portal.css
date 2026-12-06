@@ -464,6 +464,10 @@ tbody tr:hover { transform: translateX(2px); }
   color: var(--color-muted);
   line-height: 1.35;
 }
+.tpv-dup-hint {
+  color: #b45309;
+  font-weight: 600;
+}
 .modal-form-actions {
   display: flex;
   justify-content: flex-end;
