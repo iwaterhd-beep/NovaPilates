@@ -963,6 +963,10 @@ select.form-input { appearance: none; cursor: pointer; }
   color: #b45309;
   font-weight: 600;
 }
+.tpv-client-meta.is-next {
+  color: var(--color-cream);
+  font-weight: 600;
+}
 #tpvSelectedClient.empty-state::before {
   content: '';
   width: 42px;

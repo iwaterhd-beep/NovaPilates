@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=62" />
+  <link rel="stylesheet" href="portal.css?v=63" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-06-tpv-bono">
+<body class="portal-app" data-panel-build="2026-12-06-tpv-clase">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -1766,6 +1766,7 @@
       tiposBonoAll: [],
       selectedCliente: null,
       tpvClienteBono: null,
+      tpvClienteReservas: null,
       tpvMostrador: null,
       lastTicket: null,
       tpvPrintWin: null,
@@ -3049,6 +3050,37 @@
       return digits ? `tel:${digits}` : '';
     }
 
+    function tpvPadHora(d) {
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function tpvReservasHtml(rows) {
+      if (rows == null) return '<div class="tpv-client-meta">Cargando reservas…</div>';
+      if (!rows.length) return '<div class="tpv-client-meta">Sin próximas reservas</div>';
+      return rows.slice(0, 3).map((r) => {
+        const cl = r.clase || {};
+        const d = new Date(cl.fecha_hora);
+        const ok = !Number.isNaN(d.getTime());
+        const hora = ok ? tpvPadHora(d) : '';
+        const fechaCorta = ok
+          ? d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })
+          : '';
+        const espera = r.lista_espera ? ' · lista de espera' : '';
+        const sala = cl.sala?.nombre ? ` · ${cl.sala.nombre}` : '';
+        const hoy = ok && novaFechaMadrid(d) === novaFechaMadrid();
+        return `<div class="tpv-client-meta${hoy && !r.lista_espera ? ' is-next' : ''}">${escHtml(fechaCorta)} ${escHtml(hora)} · ${escHtml(cl.titulo || 'Clase')}${escHtml(sala)}${escHtml(espera)}</div>`;
+      }).join('');
+    }
+
+    function tpvProximaReservaAsistencia(rows) {
+      const r = (rows || []).find((x) => x.clase?.id && !x.lista_espera);
+      if (!r) return '';
+      const cl = r.clase;
+      const d = new Date(cl.fecha_hora);
+      const hora = Number.isNaN(d.getTime()) ? '' : tpvPadHora(d);
+      return `<button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(cl.id)}" data-nombre="${escHtml(cl.titulo || 'Clase')}">Asistencia${hora ? ` ${escHtml(hora)}` : ''}</button>`;
+    }
+
     function tpvMembresiaHtml(rows) {
       if (rows == null) return '<div class="tpv-client-meta">Cargando membresía…</div>';
       if (!rows.length) return '<div class="tpv-client-meta">Sin membresía activa</div>';
@@ -3067,23 +3099,39 @@
     async function tpvLoadClienteMembresia(clienteId) {
       if (!clienteId || tpvEsMostrador(appState.selectedCliente)) {
         appState.tpvClienteBono = [];
+        appState.tpvClienteReservas = [];
         return;
       }
       try {
-        const { data, error } = await novaSupabase
-          .from('bonos_activos')
-          .select('id,sesiones_totales,sesiones_usadas,fecha_fin,tipo_bono:tipo_bono_id(nombre)')
-          .eq('perfil_id', clienteId)
-          .eq('activo', true)
-          .order('fecha_fin', { ascending: false })
-          .limit(5);
-        if (error) throw error;
+        const [bonoRes, reservaRes] = await Promise.all([
+          novaSupabase
+            .from('bonos_activos')
+            .select('id,sesiones_totales,sesiones_usadas,fecha_fin,tipo_bono:tipo_bono_id(nombre)')
+            .eq('perfil_id', clienteId)
+            .eq('activo', true)
+            .order('fecha_fin', { ascending: false })
+            .limit(5),
+          novaSupabase
+            .from('reservas')
+            .select('id,estado,lista_espera,clase_id,clase:clase_id(id,titulo,fecha_hora,duracion_min,sala:sala_id(nombre))')
+            .eq('perfil_id', clienteId)
+            .eq('estado', 'confirmada')
+            .limit(40)
+        ]);
+        if (bonoRes.error) throw bonoRes.error;
+        if (reservaRes.error) console.warn('Reservas TPV', reservaRes.error.message);
         if (appState.selectedCliente?.id !== clienteId) return;
-        appState.tpvClienteBono = data || [];
+        appState.tpvClienteBono = bonoRes.data || [];
+        const corte = Date.now() - 25 * 60 * 1000;
+        appState.tpvClienteReservas = (reservaRes.data || [])
+          .filter((r) => r.clase?.fecha_hora && new Date(r.clase.fecha_hora).getTime() >= corte)
+          .sort((a, b) => new Date(a.clase.fecha_hora) - new Date(b.clase.fecha_hora))
+          .slice(0, 4);
       } catch (err) {
-        console.warn('Membresía TPV', err);
+        console.warn('Ficha TPV', err);
         if (appState.selectedCliente?.id !== clienteId) return;
-        appState.tpvClienteBono = [];
+        appState.tpvClienteBono = appState.tpvClienteBono || [];
+        appState.tpvClienteReservas = appState.tpvClienteReservas || [];
       }
       renderTpvSelectedClient();
     }
@@ -3093,6 +3141,7 @@
       const c = appState.selectedCliente;
       if (!c) {
         appState.tpvClienteBono = null;
+        appState.tpvClienteReservas = null;
         box.className = 'tpv-selected-strip empty-state';
         box.innerHTML = '<p>Selecciona una clienta, o Mostrador para tienda sin ficha.</p>';
         renderTpvBonos();
@@ -3127,9 +3176,11 @@
             ${c.telefono ? `<div class="tpv-client-meta">${telHref ? `<a href="${escHtml(telHref)}">Tel. ${escHtml(c.telefono)}</a>` : `Tel. ${escHtml(c.telefono)}`}</div>` : ''}
             ${c.dni ? `<div class="tpv-client-meta">DNI ${escHtml(c.dni)}</div>` : '<div class="tpv-client-meta is-warn">Sin DNI · la factura para Holded sale incompleta</div>'}
             ${tpvMembresiaHtml(appState.tpvClienteBono)}
+            ${tpvReservasHtml(appState.tpvClienteReservas)}
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;">
             <span class="badge badge-accent">Seleccionado</span>
+            ${tpvProximaReservaAsistencia(appState.tpvClienteReservas)}
             ${sinDni ? `<button type="button" class="btn btn-outline btn-sm js-editar-cliente" data-id="${escHtml(c.id)}">Completar DNI</button>` : ''}
             <button type="button" class="btn btn-ghost btn-sm js-tpv-clear-client">Quitar</button>
           </div>
@@ -6252,6 +6303,21 @@
         return;
       }
 
+      const btnIrAsistencia = e.target.closest('.js-tpv-ir-asistencia');
+      if (btnIrAsistencia) {
+        const claseId = btnIrAsistencia.getAttribute('data-id');
+        const claseNombre = btnIrAsistencia.getAttribute('data-nombre') || 'Clase';
+        if (!claseId) return;
+        try {
+          setTab('clases');
+          await loadAsistenciaClase(claseId, claseNombre);
+          document.getElementById('clasesDetailZone')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+          toast(err.message || 'No se pudo abrir la asistencia', 'error');
+        }
+        return;
+      }
+
       const btnEditarCliente = e.target.closest('.js-editar-cliente');
       if (btnEditarCliente) {
         try {
@@ -6270,6 +6336,7 @@
       if (btnSelectClient) {
         appState.selectedCliente = appState.clientes.find(c => c.id === btnSelectClient.dataset.id) || null;
         appState.tpvClienteBono = null;
+        appState.tpvClienteReservas = null;
         renderTpvSelectedClient();
         if (appState.selectedCliente?.id) tpvLoadClienteMembresia(appState.selectedCliente.id);
         const search = document.getElementById('tpvClientSearch');
@@ -6281,6 +6348,7 @@
       if (e.target.closest('.js-tpv-clear-client')) {
         appState.selectedCliente = null;
         appState.tpvClienteBono = null;
+        appState.tpvClienteReservas = null;
         renderTpvSelectedClient();
         return;
       }
