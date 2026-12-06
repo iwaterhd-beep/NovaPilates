@@ -4214,7 +4214,7 @@
       }
       if (!box) return;
       box.className = 'tpv-cobros-list';
-      box.innerHTML = tickets.map(({ tx, ticket }, i) => {
+      box.innerHTML = tickets.map(({ tx, ticket }) => {
         const etiqueta = ticket.subtipo === 'producto' ? 'Producto' : ticket.subtipo === 'mixto' ? 'Ticket' : 'Bono';
         const estaDevuelto = Boolean(tx.cobro_id && appState.devolucionCobroMap[tx.cobro_id]);
         const puedeAnular = staffProfile && (staffProfile.rol === 'admin' || tx.registrado_por === staffProfile.id)
