@@ -1082,6 +1082,12 @@ select.form-input { appearance: none; cursor: pointer; }
   color: var(--color-muted);
   margin-top: 0.12rem;
 }
+.tpv-sala-card-names {
+  font-size: 0.72rem;
+  color: var(--color-cream);
+  margin-top: 0.28rem;
+  line-height: 1.35;
+}
 .tpv-sala-card-actions {
   display: flex;
   flex-wrap: wrap;

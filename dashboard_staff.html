@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=66" />
+  <link rel="stylesheet" href="portal.css?v=67" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-07-tpv-tras-bono">
+<body class="portal-app" data-panel-build="2026-12-07-tpv-nombres">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -1781,6 +1781,7 @@
       tpvClienteReservas: null,
       tpvSalaHoy: [],
       tpvSalaOcup: {},
+      tpvSalaNombres: {},
       tpvMostrador: null,
       lastTicket: null,
       tpvPrintWin: null,
@@ -3094,12 +3095,14 @@
         const ocup = ocupMap[c.id];
         const aforo = Number(c.aforo_max) || 0;
         const plazas = ocup == null ? (aforo ? `Hasta ${aforo}` : '') : `${ocup}/${aforo}`;
+        const nombresHtml = tpvNombresClaseHtml(c.id);
         const cli = appState.selectedCliente;
         const puedeApuntar = cli && cli.id && !tpvEsMostrador(cli);
         return `<article class="tpv-sala-card${tag === 'En sala' ? ' is-live' : ''}">
           <div class="tpv-sala-card-meta">${escHtml(tag)} · ${escHtml(tpvPadHora(start))} · ${escHtml(c.sala?.nombre || 'Sala')}</div>
           <div class="tpv-sala-card-title">${escHtml(titulo)}</div>
           ${plazas ? `<div class="tpv-sala-card-line">${escHtml(plazas)}</div>` : ''}
+          ${nombresHtml}
           <div class="tpv-sala-card-actions">
             ${puedeApuntar ? `<button type="button" class="btn btn-primary btn-sm js-tpv-apuntar" data-id="${escHtml(c.id)}" data-nombre="${escHtml(titulo)}" data-hora="${escHtml(tpvPadHora(start))}">Apuntar</button>` : ''}
             <button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(c.id)}" data-nombre="${escHtml(titulo)}">Lista</button>
@@ -3131,6 +3134,7 @@
         const hoy = novaFechaMadrid();
         appState.tpvSalaHoy = (data || []).filter((c) => novaFechaMadrid(new Date(c.fecha_hora)) === hoy);
         appState.tpvSalaOcup = {};
+        appState.tpvSalaNombres = {};
         const ids = appState.tpvSalaHoy.map((c) => c.id);
         if (ids.length) {
           try {
@@ -3139,12 +3143,41 @@
           } catch (occErr) {
             console.warn('Ocupación TPV sala', occErr);
           }
+          try {
+            const { data: resRows } = await novaSupabase
+              .from('reservas')
+              .select('clase_id,lista_espera,perfil:perfil_id(nombre,apellidos)')
+              .in('clase_id', ids)
+              .eq('estado', 'confirmada');
+            (resRows || []).forEach((r) => {
+              const cid = r.clase_id;
+              if (!cid) return;
+              if (!appState.tpvSalaNombres[cid]) appState.tpvSalaNombres[cid] = [];
+              appState.tpvSalaNombres[cid].push({
+                lista_espera: !!r.lista_espera,
+                nombre: nombreClienteDisplay(r.perfil) || r.perfil?.nombre || ''
+              });
+            });
+          } catch (nomErr) {
+            console.warn('Nombres TPV sala', nomErr);
+          }
         }
         renderTpvSalaHoy();
       } catch (err) {
         console.warn('Sala TPV', err);
         if (box) box.innerHTML = '<p class="tpv-hint">No se pudo cargar el horario de hoy.</p>';
       }
+    }
+
+    function tpvNombresClaseHtml(claseId) {
+      const rows = appState.tpvSalaNombres?.[claseId] || [];
+      const sentadas = rows.filter((r) => !r.lista_espera && r.nombre);
+      const esperaN = rows.filter((r) => r.lista_espera).length;
+      if (!sentadas.length && !esperaN) return '';
+      const shown = sentadas.slice(0, 5).map((r) => r.nombre);
+      const extra = sentadas.length > 5 ? ` +${sentadas.length - 5}` : '';
+      const wait = esperaN ? ` · ${esperaN} en espera` : '';
+      return `<div class="tpv-sala-card-names">${escHtml(shown.join(', '))}${escHtml(extra)}${escHtml(wait)}</div>`;
     }
 
     function tpvClaseSugeridaApuntar() {
@@ -3186,6 +3219,17 @@
           toast(`${quien} entra en lista de espera (#${data.posicion_espera || '—'}).`, 'info');
         } else {
           toast(`${quien} apuntada a ${titulo}.`, 'success');
+          const full = (appState.tpvSalaHoy || []).find((x) => String(x.id) === String(clase.id)) || clase;
+          const start = new Date(full.fecha_hora).getTime();
+          const enSala = Number.isFinite(start) && start <= Date.now() && Date.now() < tpvClaseFinMs(full);
+          if (enSala && data?.reserva_id && window.confirm(`${quien} ya está en sala. ¿Marcar asistencia?`)) {
+            const { error: asErr } = await novaSupabase.rpc('marcar_asistencia', {
+              p_reserva_id: data.reserva_id,
+              p_asistio: true
+            });
+            if (asErr) toast(asErr.message || 'No se pudo marcar asistencia', 'error');
+            else toast('Asistencia marcada', 'success');
+          }
         }
         await Promise.all([
           tpvLoadClienteMembresia(cliente.id),
