@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=67" />
+  <link rel="stylesheet" href="portal.css?v=68" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-07-tpv-nombres">
+<body class="portal-app" data-panel-build="2026-12-07-tpv-nombre-click">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -3146,7 +3146,7 @@
           try {
             const { data: resRows } = await novaSupabase
               .from('reservas')
-              .select('clase_id,lista_espera,perfil:perfil_id(nombre,apellidos)')
+              .select('clase_id,lista_espera,perfil_id,perfil:perfil_id(nombre,apellidos)')
               .in('clase_id', ids)
               .eq('estado', 'confirmada');
             (resRows || []).forEach((r) => {
@@ -3155,6 +3155,7 @@
               if (!appState.tpvSalaNombres[cid]) appState.tpvSalaNombres[cid] = [];
               appState.tpvSalaNombres[cid].push({
                 lista_espera: !!r.lista_espera,
+                id: r.perfil_id || r.perfil?.id || null,
                 nombre: nombreClienteDisplay(r.perfil) || r.perfil?.nombre || ''
               });
             });
@@ -3172,12 +3173,22 @@
     function tpvNombresClaseHtml(claseId) {
       const rows = appState.tpvSalaNombres?.[claseId] || [];
       const sentadas = rows.filter((r) => !r.lista_espera && r.nombre);
-      const esperaN = rows.filter((r) => r.lista_espera).length;
-      if (!sentadas.length && !esperaN) return '';
-      const shown = sentadas.slice(0, 5).map((r) => r.nombre);
-      const extra = sentadas.length > 5 ? ` +${sentadas.length - 5}` : '';
-      const wait = esperaN ? ` · ${esperaN} en espera` : '';
-      return `<div class="tpv-sala-card-names">${escHtml(shown.join(', '))}${escHtml(extra)}${escHtml(wait)}</div>`;
+      const espera = rows.filter((r) => r.lista_espera && r.nombre);
+      if (!sentadas.length && !espera.length) return '';
+      const sel = appState.selectedCliente?.id;
+      const chip = (r, wait) => {
+        const on = sel && r.id && String(r.id) === String(sel) ? ' is-on' : '';
+        const waitCls = wait ? ' is-wait' : '';
+        if (!r.id) return `<span class="tpv-sala-name${waitCls}">${escHtml(r.nombre)}</span>`;
+        return `<button type="button" class="tpv-sala-name js-tpv-select-client${on}${waitCls}" data-id="${escHtml(r.id)}">${escHtml(r.nombre)}</button>`;
+      };
+      const shown = sentadas.slice(0, 8).map((r) => chip(r, false)).join('');
+      const extra = sentadas.length > 8 ? `<span class="tpv-sala-name-more">+${sentadas.length - 8}</span>` : '';
+      const waitHtml = espera.length
+        ? `<span class="tpv-sala-name-more">espera</span>${espera.slice(0, 3).map((r) => chip(r, true)).join('')}`
+        : '';
+      return `<div class="tpv-sala-card-names">${shown}${extra}${waitHtml}</div>`;
+    }
     }
 
     function tpvClaseSugeridaApuntar() {

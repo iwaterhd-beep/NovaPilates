@@ -1083,10 +1083,34 @@ select.form-input { appearance: none; cursor: pointer; }
   margin-top: 0.12rem;
 }
 .tpv-sala-card-names {
-  font-size: 0.72rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  margin-top: 0.35rem;
+}
+.tpv-sala-name {
+  appearance: none;
+  border: 0.5px solid var(--color-border);
+  background: transparent;
   color: var(--color-cream);
-  margin-top: 0.28rem;
-  line-height: 1.35;
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 0.12rem 0.4rem;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.tpv-sala-name.is-wait {
+  color: var(--color-muted);
+  font-style: italic;
+}
+.tpv-sala-name.is-on {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent-lt) 40%, #ffffff);
+}
+.tpv-sala-name-more {
+  font-size: 0.68rem;
+  color: var(--color-muted);
+  align-self: center;
 }
 .tpv-sala-card-actions {
   display: flex;
