@@ -465,8 +465,19 @@ tbody tr:hover { transform: translateX(2px); }
   line-height: 1.35;
 }
 .tpv-dup-hint {
+  display: block;
+  width: 100%;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #b45309;
   font-weight: 600;
+  font-size: 0.68rem;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+  text-decoration: underline;
 }
 .modal-form-actions {
   display: flex;

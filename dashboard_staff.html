@@ -1137,7 +1137,7 @@
           <div class="form-group">
             <label class="form-label" for="modalNuevoEmail">Email</label>
             <input class="form-input" id="modalNuevoEmail" type="email" placeholder="persona@correo.com" required />
-            <p id="nuevoClienteDupHint" class="form-hint tpv-dup-hint" hidden></p>
+            <button type="button" id="nuevoClienteDupHint" class="form-hint tpv-dup-hint" hidden></button>
           </div>
           <div class="form-group form-group--hint">
             <label class="form-label" for="modalNuevoPassword">Contraseña</label>
@@ -1621,6 +1621,9 @@
       if (tab === 'tpv') {
         tpvRefreshCajaHint();
         tpvLoadSalaHoy();
+        if (!appState.selectedCliente) {
+          requestAnimationFrame(() => document.getElementById('tpvClientSearch')?.focus());
+        }
       }
       if (tab === 'finanzas') loadFinanzas();
       if (tab === 'productos') renderProductosAdminRows();
@@ -2223,11 +2226,13 @@
       if (!hits.length) {
         el.hidden = true;
         el.textContent = '';
+        delete el.dataset.clienteId;
         return hits;
       }
       const h = hits[0];
       el.hidden = false;
-      el.textContent = `Ya existe ${nombreClienteDisplay(h.cliente)} (${h.por.join(', ')}). Si es la misma persona, abre esa ficha.`;
+      el.dataset.clienteId = h.cliente.id;
+      el.textContent = `Ya existe ${nombreClienteDisplay(h.cliente)} (${h.por.join(', ')}). Toca aquí para abrir esa ficha.`;
       return hits;
     }
 
@@ -7227,6 +7232,12 @@
     ['modalNuevoEmail', 'modalNuevoTelefono', 'modalNuevoDni'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', () => refrescarAvisoFichaDuplicada());
       document.getElementById(id)?.addEventListener('blur', () => refrescarAvisoFichaDuplicada());
+    });
+    document.getElementById('nuevoClienteDupHint')?.addEventListener('click', async () => {
+      const id = document.getElementById('nuevoClienteDupHint')?.dataset?.clienteId;
+      const cliente = (appState.clientes || []).find((c) => c.id === id);
+      if (!cliente) return;
+      await abrirFichaExistenteDesdeAlta(cliente);
     });
     document.getElementById('editClienteSelect').addEventListener('change', async (e) => {
       try {
