@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=70" />
+  <link rel="stylesheet" href="portal.css?v=71" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-07-tpv-dup">
+<body class="portal-app" data-panel-build="2026-12-07-tpv-atajos">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -138,7 +138,7 @@
         <div class="page-header page-header--calendar">
           <div>
             <h1 class="page-title">TPV</h1>
-            <p class="page-subtitle" id="tpvPageSubtitle">Busca a la clienta, toca bono o producto y cobra. F7 clienta · F2 efectivo · F3 tarjeta · F4 transferencia · F5 ticket · F6 caja.</p>
+            <p class="page-subtitle" id="tpvPageSubtitle">Busca a la clienta, toca bono o producto y cobra. Enter elige la primera. F7 clienta · F2 efectivo · F3 tarjeta · F4 transferencia · F5 ticket · F6 caja · F8 factura.</p>
           </div>
           <button class="btn btn-outline btn-sm" type="button" id="tpvAbrirCajaBtn">Abrir caja de hoy</button>
         </div>
@@ -3134,12 +3134,14 @@
         wrap.innerHTML = '<p class="tpv-search-hint">Sin resultados.</p>';
         return;
       }
-      wrap.innerHTML = matches.map(c => `
-        <button class="btn btn-outline btn-sm js-tpv-select-client" data-id="${escHtml(c.id)}" style="justify-content:space-between;">
+      wrap.innerHTML = matches.map((c) => {
+        const extra = [c.telefono, c.dni, c.email].filter(Boolean).slice(0, 2).join(' · ');
+        return `
+        <button class="btn btn-outline btn-sm js-tpv-select-client tpv-client-chip" data-id="${escHtml(c.id)}">
           <span>${escHtml(nombreClienteDisplay(c))}</span>
-          <span style="opacity:.7">${escHtml(c.email || '')}</span>
-        </button>
-      `).join('');
+          <span class="tpv-client-chip-extra">${escHtml(extra)}</span>
+        </button>`;
+      }).join('');
     }
 
     function tpvEsMostrador(c) {
@@ -3191,7 +3193,7 @@
         const cli = appState.selectedCliente;
         const puedeApuntar = cli && cli.id && !tpvEsMostrador(cli);
         const enEsta = cli?.id && (appState.tpvSalaNombres?.[c.id] || []).some((r) => r.id && String(r.id) === String(cli.id));
-        return `<article class="tpv-sala-card${tag === 'En sala' ? ' is-live' : ''}${enEsta ? ' is-mine' : ''}">`
+        return `<article class="tpv-sala-card${tag === 'En sala' ? ' is-live' : ''}${enEsta ? ' is-mine' : ''}">
           <div class="tpv-sala-card-meta">${escHtml(tag)} · ${escHtml(tpvPadHora(start))} · ${escHtml(c.sala?.nombre || 'Sala')}</div>
           <div class="tpv-sala-card-title">${escHtml(titulo)}</div>
           ${plazas ? `<div class="tpv-sala-card-line">${escHtml(plazas)}</div>` : ''}
@@ -3285,7 +3287,6 @@
         ? `<span class="tpv-sala-name-more">espera</span>${espera.slice(0, 3).map((r) => chip(r, true)).join('')}`
         : '';
       return `<div class="tpv-sala-card-names">${shown}${extra}${waitHtml}</div>`;
-    }
     }
 
     function tpvClaseSugeridaApuntar() {
@@ -3524,6 +3525,7 @@
             <span class="badge badge-accent">Seleccionado</span>
             ${tpvProximaReservaAsistencia(appState.tpvClienteReservas)}
             ${sinDni ? `<button type="button" class="btn btn-outline btn-sm js-editar-cliente" data-id="${escHtml(c.id)}">Completar DNI</button>` : ''}
+            <button type="button" class="btn btn-outline btn-sm js-tpv-nota-rapida">Nota</button>
             <button type="button" class="btn btn-ghost btn-sm js-tpv-clear-client">Quitar</button>
           </div>
         </div>
@@ -3532,6 +3534,24 @@
       tpvSyncPayButtons();
       renderTpvSalaHoy();
       renderLastTicket();
+    }
+
+    async function tpvGuardarNotaRapida() {
+      const c = appState.selectedCliente;
+      if (!c?.id || tpvEsMostrador(c)) return;
+      const next = window.prompt('Nota en la ficha (visible en TPV)', c.notas || '');
+      if (next == null) return;
+      const notas = next.trim() || null;
+      try {
+        await perfilesUpdateConFallbackSchema(c.id, { notas }, { notas });
+        c.notas = notas;
+        const row = (appState.clientes || []).find((x) => x.id === c.id);
+        if (row) row.notas = notas;
+        renderTpvSelectedClient();
+        toast('Nota guardada', 'success');
+      } catch (err) {
+        toast(err.message || 'No se pudo guardar la nota', 'error');
+      }
     }
 
     async function tpvSelectMostrador() {
@@ -6852,6 +6872,11 @@
         return;
       }
 
+      if (e.target.closest('.js-tpv-nota-rapida')) {
+        tpvGuardarNotaRapida();
+        return;
+      }
+
       if (e.target.closest('.js-tpv-clear-client')) {
         appState.selectedCliente = null;
         appState.tpvClienteBono = null;
@@ -6936,6 +6961,11 @@
 
     document.getElementById('tpvClientSearch').addEventListener('input', (e) => {
       renderTpvClientResults(e.target.value || '');
+    });
+    document.getElementById('tpvClientSearch').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      document.querySelector('#tpvClientResults .js-tpv-select-client')?.click();
     });
     document.getElementById('tpvCatalogSearch')?.addEventListener('input', () => {
       renderTpvBonos();
@@ -7079,6 +7109,21 @@
         search?.select();
         return;
       }
+      if (e.key === 'F8') {
+        e.preventDefault();
+        document.getElementById('tpvPrintFacturaBtn')?.click();
+        return;
+      }
+      if (e.key === 'F5') {
+        e.preventDefault();
+        document.getElementById('tpvPrintTicketBtn')?.click();
+        return;
+      }
+      if (e.key === 'F6') {
+        e.preventDefault();
+        document.getElementById('tpvPrintCajaBtn')?.click();
+        return;
+      }
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'F2') {
@@ -7090,12 +7135,6 @@
       } else if (e.key === 'F4') {
         e.preventDefault();
         document.getElementById('tpvCobrarTransferencia')?.click();
-      } else if (e.key === 'F5') {
-        e.preventDefault();
-        document.getElementById('tpvPrintTicketBtn')?.click();
-      } else if (e.key === 'F6') {
-        e.preventDefault();
-        document.getElementById('tpvPrintCajaBtn')?.click();
       }
     });
     document.getElementById('closeDevolverCobroModal')?.addEventListener('click', () => closeDevolverCobroModal(false));
