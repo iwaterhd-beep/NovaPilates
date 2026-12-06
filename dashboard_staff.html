@@ -184,7 +184,7 @@
 
             <div class="tpv-zone tpv-zone-last">
               <div class="card-label">Últimos cobros</div>
-              <p class="tpv-hint">Los 10 cobros más recientes. Se mantienen al recargar.</p>
+              <p class="tpv-hint" id="tpvLastHint">Los 10 cobros más recientes. Se mantienen al recargar.</p>
               <div id="tpvLastTicket" class="empty-state"><p>Aún no hay cobros.</p></div>
               <div class="tpv-last-actions">
                 <button class="btn btn-ghost btn-sm" type="button" id="tpvAnularUltimoBtn" disabled>Anular último</button>
@@ -3482,6 +3482,7 @@
         renderTpvBonos();
         tpvSyncPayButtons();
         renderTpvSalaHoy();
+        renderLastTicket();
         return;
       }
       box.className = 'tpv-selected-strip';
@@ -3501,6 +3502,7 @@
         renderTpvBonos();
         tpvSyncPayButtons();
         renderTpvSalaHoy();
+        renderLastTicket();
         return;
       }
       const telHref = tpvTelHref(c.telefono);
@@ -3529,6 +3531,7 @@
       renderTpvBonos();
       tpvSyncPayButtons();
       renderTpvSalaHoy();
+      renderLastTicket();
     }
 
     async function tpvSelectMostrador() {
@@ -4145,12 +4148,14 @@
       }).join('');
     }
 
-    function tpvCobrosRecientes(limit) {
+    function tpvCobrosRecientes(limit, opts = {}) {
       const all = appState.finanzasTxAll || [];
+      const cid = opts.clienteId || null;
       const seen = new Set();
       const out = [];
       for (const t of all) {
         if (t.tipo_movimiento === 'reembolso') continue;
+        if (cid && t.perfil_id !== cid) continue;
         const key = t.cobro_id ? `c:${t.cobro_id}` : `t:${t.id}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -4167,22 +4172,37 @@
       const printFacturaBtn = document.getElementById('tpvPrintFacturaBtn');
       const printFacturaCartBtn = document.getElementById('tpvPrintFacturaCartBtn');
       const anularBtn = document.getElementById('tpvAnularUltimoBtn');
-      const recientes = tpvCobrosRecientes(10);
+      const filtroCliente = appState.selectedCliente && !tpvEsMostrador(appState.selectedCliente)
+        ? appState.selectedCliente.id
+        : null;
+      const hint = document.getElementById('tpvLastHint');
+      if (hint) {
+        hint.textContent = filtroCliente
+          ? `Cobros de ${nombreClienteDisplay(appState.selectedCliente)}. Anular último sigue siendo el cobro más reciente de caja.`
+          : 'Los 10 cobros más recientes. Se mantienen al recargar.';
+      }
+      const recientesGlobal = tpvCobrosRecientes(10);
+      const recientes = filtroCliente ? tpvCobrosRecientes(10, { clienteId: filtroCliente }) : recientesGlobal;
+      const tGlobal = recientesGlobal[0] ? ticketDesdeTransaccion(recientesGlobal[0]) : null;
+      appState.lastTicket = tGlobal;
       if (!recientes.length) {
-        appState.lastTicket = null;
         if (box) {
           box.className = 'empty-state';
-          box.innerHTML = '<p>Aún no hay cobros.</p>';
+          box.innerHTML = filtroCliente
+            ? '<p>Esta clienta no tiene cobros en el historial cargado.</p>'
+            : '<p>Aún no hay cobros.</p>';
         }
-        if (printBtn) printBtn.disabled = true;
-        if (printCartBtn) printCartBtn.hidden = true;
-        if (printFacturaBtn) printFacturaBtn.disabled = true;
-        if (printFacturaCartBtn) printFacturaCartBtn.hidden = true;
-        if (anularBtn) anularBtn.disabled = true;
+        const hasGlobal = Boolean(tGlobal);
+        if (printBtn) printBtn.disabled = !hasGlobal;
+        if (printCartBtn) printCartBtn.hidden = !hasGlobal;
+        if (printFacturaBtn) printFacturaBtn.disabled = !hasGlobal;
+        if (printFacturaCartBtn) printFacturaCartBtn.hidden = !hasGlobal;
+        if (anularBtn) {
+          anularBtn.disabled = !(hasGlobal && Array.isArray(tGlobal.transaccionIds) && tGlobal.transaccionIds.length);
+        }
         return;
       }
       const tickets = recientes.map((tx) => ({ tx, ticket: ticketDesdeTransaccion(tx) })).filter((x) => x.ticket);
-      appState.lastTicket = tickets[0]?.ticket || null;
       if (printCartBtn) printCartBtn.hidden = false;
       if (printFacturaCartBtn) printFacturaCartBtn.hidden = false;
       if (printBtn) printBtn.disabled = false;
@@ -4200,7 +4220,7 @@
         const puedeAnular = staffProfile && (staffProfile.rol === 'admin' || tx.registrado_por === staffProfile.id)
           && Array.isArray(ticket.transaccionIds) && ticket.transaccionIds.length && !estaDevuelto;
         return `
-          <article class="tpv-cobro-item${i === 0 ? ' is-latest' : ''}">
+          <article class="tpv-cobro-item${tGlobal && ticket.numeroTicket === tGlobal.numeroTicket ? ' is-latest' : ''}">
             <div class="tpv-cobro-item-meta">${escHtml(etiqueta)} · ${escHtml(ticket.numeroTicket || '')}${estaDevuelto ? ' · Devuelto' : ''}</div>
             <div class="tpv-cobro-item-title">${escHtml(ticket.concepto)}</div>
             <div class="tpv-cobro-item-line">${escHtml(ticket.clienteNombre)}${ticket.clienteEmail ? ` · ${escHtml(ticket.clienteEmail)}` : ''}</div>
