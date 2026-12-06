@@ -967,6 +967,11 @@ select.form-input { appearance: none; cursor: pointer; }
   color: var(--color-cream);
   font-weight: 600;
 }
+.tpv-client-meta.is-note {
+  white-space: pre-wrap;
+  max-width: 28rem;
+  color: var(--color-cream);
+}
 #tpvSelectedClient.empty-state::before {
   content: '';
   width: 42px;

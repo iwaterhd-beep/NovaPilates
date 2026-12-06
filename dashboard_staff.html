@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=65" />
+  <link rel="stylesheet" href="portal.css?v=66" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-06-tpv-apuntar">
+<body class="portal-app" data-panel-build="2026-12-07-tpv-notas">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -2786,7 +2786,7 @@
     async function fetchPerfilesCatalogo() {
       let cols = [
         'id', 'nombre', 'apellidos', 'email', 'rol', 'activo',
-        'telefono', 'dni', 'telefono_emergencia', 'direccion', 'ciudad', 'cp'
+        'telefono', 'dni', 'telefono_emergencia', 'direccion', 'ciudad', 'cp', 'notas'
       ];
       for (let attempt = 0; attempt < 24; attempt++) {
         const sel = cols.join(',');
@@ -3172,17 +3172,29 @@
       }) || null;
     }
 
+    function tpvReservaParaQuitar(rows) {
+      return tpvReservaHoyConfirmada(rows)
+        || (rows || []).find((x) => x?.id && x.lista_espera && x.clase?.fecha_hora && novaFechaMadrid(new Date(x.clase.fecha_hora)) === novaFechaMadrid())
+        || (rows || []).find((x) => x?.id)
+        || null;
+    }
+
     function tpvProximaReservaAsistencia(rows) {
-      const r = (rows || []).find((x) => x.clase?.id && !x.lista_espera);
+      const r = (rows || []).find((x) => x.clase?.id && !x.lista_espera) || (rows || []).find((x) => x.clase?.id);
       if (!r) return '';
       const cl = r.clase;
       const d = new Date(cl.fecha_hora);
       const hora = Number.isNaN(d.getTime()) ? '' : tpvPadHora(d);
       const hoy = tpvReservaHoyConfirmada(rows);
+      const quitar = tpvReservaParaQuitar(rows);
       const asistio = hoy
-        ? `<button type="button" class="btn btn-primary btn-sm js-tpv-asistio" data-reserva="${escHtml(hoy.id)}">Asistió</button>`
+        ? `<button type="button" class="btn btn-primary btn-sm js-tpv-asistio" data-reserva="${escHtml(hoy.id)}">Asistió</button>
+           <button type="button" class="btn btn-outline btn-sm js-tpv-noasistio" data-reserva="${escHtml(hoy.id)}">No asistió</button>`
         : '';
-      return `${asistio}<button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(cl.id)}" data-nombre="${escHtml(cl.titulo || 'Clase')}">Lista${hora ? ` ${escHtml(hora)}` : ''}</button>`;
+      const baja = quitar
+        ? `<button type="button" class="btn btn-ghost btn-sm js-tpv-quitar-plaza" data-reserva="${escHtml(quitar.id)}">Quitar plaza</button>`
+        : '';
+      return `${asistio}${baja}<button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(cl.id)}" data-nombre="${escHtml(cl.titulo || 'Clase')}">Lista${hora ? ` ${escHtml(hora)}` : ''}</button>`;
     }
 
     function tpvMembresiaHtml(rows) {
@@ -3281,6 +3293,7 @@
             <div style="font-size:.78rem;color:var(--color-muted)">${escHtml(c.email || '')}</div>
             ${c.telefono ? `<div class="tpv-client-meta">${telHref ? `<a href="${escHtml(telHref)}">Tel. ${escHtml(c.telefono)}</a>` : `Tel. ${escHtml(c.telefono)}`}</div>` : ''}
             ${c.dni ? `<div class="tpv-client-meta">DNI ${escHtml(c.dni)}</div>` : '<div class="tpv-client-meta is-warn">Sin DNI · la factura para Holded sale incompleta</div>'}
+            ${c.notas ? `<div class="tpv-client-meta is-note">${escHtml(c.notas)}</div>` : ''}
             ${tpvMembresiaHtml(appState.tpvClienteBono)}
             ${tpvReservasHtml(appState.tpvClienteReservas)}
           </div>
@@ -6476,6 +6489,51 @@
         } catch (err) {
           toast(err.message || 'No se pudo marcar asistencia', 'error');
           btnTpvAsistio.disabled = false;
+        }
+        return;
+      }
+
+      const btnTpvNoAsistio = e.target.closest('.js-tpv-noasistio');
+      if (btnTpvNoAsistio) {
+        const reservaId = btnTpvNoAsistio.getAttribute('data-reserva');
+        if (!reservaId) return;
+        if (!window.confirm('¿Marcar que no ha venido a esta clase?')) return;
+        btnTpvNoAsistio.disabled = true;
+        try {
+          const { error } = await novaSupabase.rpc('marcar_asistencia', { p_reserva_id: reservaId, p_asistio: false });
+          if (error) throw error;
+          toast('No asistencia marcada', 'success');
+          if (appState.selectedCliente?.id) await tpvLoadClienteMembresia(appState.selectedCliente.id);
+          tpvLoadSalaHoy();
+        } catch (err) {
+          toast(err.message || 'No se pudo marcar', 'error');
+          btnTpvNoAsistio.disabled = false;
+        }
+        return;
+      }
+
+      const btnQuitarPlaza = e.target.closest('.js-tpv-quitar-plaza');
+      if (btnQuitarPlaza) {
+        const reservaId = btnQuitarPlaza.getAttribute('data-reserva');
+        if (!reservaId) return;
+        if (!window.confirm('¿Quitar esta plaza? Se devuelve la sesión si no estaba en espera.')) return;
+        btnQuitarPlaza.disabled = true;
+        try {
+          const { error } = await novaSupabase.rpc('staff_cancelar_reserva', { p_reserva_id: reservaId });
+          if (error) {
+            const m = error.message || '';
+            if (/function.*staff_cancelar_reserva|does not exist/i.test(m)) {
+              toast('Falta ejecutar en Supabase el SQL supabase_patch_staff_cancelar_reserva.sql', 'error');
+              return;
+            }
+            throw error;
+          }
+          toast('Plaza liberada', 'success');
+          if (appState.selectedCliente?.id) await tpvLoadClienteMembresia(appState.selectedCliente.id);
+          tpvLoadSalaHoy();
+        } catch (err) {
+          toast((typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo quitar la plaza')), 'error');
+          btnQuitarPlaza.disabled = false;
         }
         return;
       }
