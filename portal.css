@@ -1046,6 +1046,43 @@ select.form-input { appearance: none; cursor: pointer; }
   gap: 0.35rem;
   margin-top: 0.55rem;
 }
+.tpv-sala-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+}
+.tpv-sala-card {
+  border: 0.5px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 0.7rem 0.8rem;
+}
+.tpv-sala-card.is-live {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+  background: color-mix(in srgb, var(--color-accent-lt) 32%, #ffffff);
+}
+.tpv-sala-card-meta {
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.tpv-sala-card-title {
+  font-size: 0.95rem;
+  color: var(--color-cream);
+  margin-top: 0.15rem;
+}
+.tpv-sala-card-line {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  margin-top: 0.12rem;
+}
+.tpv-sala-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
 .tpv-tile-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));

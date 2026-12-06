@@ -14,9 +14,9 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=63" />
+  <link rel="stylesheet" href="portal.css?v=64" />
 </head>
-<body class="portal-app" data-panel-build="2026-12-06-tpv-asistio">
+<body class="portal-app" data-panel-build="2026-12-06-tpv-sala">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="index.html" class="sidebar-brand" aria-label="NŌVA PILATES STUDIO"><img class="sidebar-brand-mark" src="/assets/branding/logo-circulo-nova.png" width="36" height="42" alt="" /></a></div>
@@ -158,6 +158,12 @@
               </div>
               <div id="tpvClientResults" class="tpv-client-chips"></div>
               <div id="tpvSelectedClient" class="tpv-selected-strip empty-state"><p>Selecciona un cliente para cobrar.</p></div>
+            </div>
+
+            <div class="tpv-zone tpv-zone-sala">
+              <div class="card-label">Sala ahora</div>
+              <p class="tpv-hint">Clase en curso y las siguientes de hoy. Lista e impresión sin salir del TPV.</p>
+              <div id="tpvSalaHoy" class="tpv-sala-grid"><p class="tpv-hint">Cargando horario de hoy…</p></div>
             </div>
 
             <div class="tpv-zone tpv-zone-catalog">
@@ -1611,7 +1617,10 @@
         const next = `#${tab}`;
         if (location.hash !== next) history.replaceState(null, '', next);
       }
-      if (tab === 'tpv') tpvRefreshCajaHint();
+      if (tab === 'tpv') {
+        tpvRefreshCajaHint();
+        tpvLoadSalaHoy();
+      }
       if (tab === 'finanzas') loadFinanzas();
       if (tab === 'productos') renderProductosAdminRows();
       if (tab === 'ajustes') loadFacturacionConfig();
@@ -1770,6 +1779,8 @@
       selectedCliente: null,
       tpvClienteBono: null,
       tpvClienteReservas: null,
+      tpvSalaHoy: [],
+      tpvSalaOcup: {},
       tpvMostrador: null,
       lastTicket: null,
       tpvPrintWin: null,
@@ -3056,6 +3067,81 @@
 
     function tpvPadHora(d) {
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function tpvClaseFinMs(c) {
+      const start = new Date(c.fecha_hora).getTime();
+      const min = Number(c.duracion_min) || 55;
+      return start + min * 60 * 1000;
+    }
+
+    function renderTpvSalaHoy() {
+      const box = document.getElementById('tpvSalaHoy');
+      if (!box) return;
+      const list = appState.tpvSalaHoy || [];
+      const now = Date.now();
+      const ocupMap = appState.tpvSalaOcup || {};
+      const enCurso = list.filter((c) => {
+        const start = new Date(c.fecha_hora).getTime();
+        return Number.isFinite(start) && start <= now && now < tpvClaseFinMs(c);
+      });
+      const siguientes = list
+        .filter((c) => new Date(c.fecha_hora).getTime() > now)
+        .slice(0, 4);
+      const card = (c, tag) => {
+        const start = new Date(c.fecha_hora);
+        const titulo = c.titulo || c.disciplina?.nombre || 'Clase';
+        const ocup = ocupMap[c.id];
+        const aforo = Number(c.aforo_max) || 0;
+        const plazas = ocup == null ? (aforo ? `Hasta ${aforo}` : '') : `${ocup}/${aforo}`;
+        return `<article class="tpv-sala-card${tag === 'En sala' ? ' is-live' : ''}">
+          <div class="tpv-sala-card-meta">${escHtml(tag)} · ${escHtml(tpvPadHora(start))} · ${escHtml(c.sala?.nombre || 'Sala')}</div>
+          <div class="tpv-sala-card-title">${escHtml(titulo)}</div>
+          ${plazas ? `<div class="tpv-sala-card-line">${escHtml(plazas)}</div>` : ''}
+          <div class="tpv-sala-card-actions">
+            <button type="button" class="btn btn-outline btn-sm js-tpv-ir-asistencia" data-id="${escHtml(c.id)}" data-nombre="${escHtml(titulo)}">Lista</button>
+            <button type="button" class="btn btn-ghost btn-sm js-tpv-print-lista" data-id="${escHtml(c.id)}" data-nombre="${escHtml(titulo)}">Imprimir</button>
+          </div>
+        </article>`;
+      };
+      if (!enCurso.length && !siguientes.length) {
+        box.innerHTML = '<p class="tpv-hint">No hay más clases hoy.</p>';
+        return;
+      }
+      box.innerHTML = `${enCurso.map((c) => card(c, 'En sala')).join('')}${siguientes.map((c) => card(c, 'Siguiente')).join('')}`;
+    }
+
+    async function tpvLoadSalaHoy() {
+      const box = document.getElementById('tpvSalaHoy');
+      try {
+        const inicioIso = novaInicioDiaMadridIso();
+        const fin = new Date(new Date(inicioIso).getTime() + 26 * 3600 * 1000);
+        const { data, error } = await novaSupabase
+          .from('clases')
+          .select('id,titulo,fecha_hora,aforo_max,duracion_min,disciplina_id,sala_id,disciplina:disciplina_id(nombre),sala:sala_id(nombre)')
+          .gte('fecha_hora', inicioIso)
+          .lt('fecha_hora', fin.toISOString())
+          .eq('cancelada', false)
+          .order('fecha_hora', { ascending: true })
+          .limit(80);
+        if (error) throw error;
+        const hoy = novaFechaMadrid();
+        appState.tpvSalaHoy = (data || []).filter((c) => novaFechaMadrid(new Date(c.fecha_hora)) === hoy);
+        appState.tpvSalaOcup = {};
+        const ids = appState.tpvSalaHoy.map((c) => c.id);
+        if (ids.length) {
+          try {
+            const { data: occ } = await novaSupabase.rpc('ocupacion_clases', { p_clase_ids: ids });
+            (occ || []).forEach((row) => { appState.tpvSalaOcup[row.clase_id] = Number(row.ocupadas) || 0; });
+          } catch (occErr) {
+            console.warn('Ocupación TPV sala', occErr);
+          }
+        }
+        renderTpvSalaHoy();
+      } catch (err) {
+        console.warn('Sala TPV', err);
+        if (box) box.innerHTML = '<p class="tpv-hint">No se pudo cargar el horario de hoy.</p>';
+      }
     }
 
     function tpvReservasHtml(rows) {
@@ -6380,9 +6466,24 @@
           if (error) throw error;
           toast('Asistencia marcada', 'success');
           if (appState.selectedCliente?.id) await tpvLoadClienteMembresia(appState.selectedCliente.id);
+          tpvLoadSalaHoy();
         } catch (err) {
           toast(err.message || 'No se pudo marcar asistencia', 'error');
           btnTpvAsistio.disabled = false;
+        }
+        return;
+      }
+
+      const btnPrintListaTpv = e.target.closest('.js-tpv-print-lista');
+      if (btnPrintListaTpv) {
+        const claseId = btnPrintListaTpv.getAttribute('data-id');
+        const claseNombre = btnPrintListaTpv.getAttribute('data-nombre') || 'Clase';
+        if (!claseId) return;
+        try {
+          await loadAsistenciaClase(claseId, claseNombre);
+          printListaAsistencia();
+        } catch (err) {
+          toast(err.message || 'No se pudo imprimir la lista', 'error');
         }
         return;
       }
