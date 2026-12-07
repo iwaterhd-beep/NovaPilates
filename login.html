@@ -334,6 +334,7 @@
         const emailGuardado = user?.email || '';
         await novaSupabase.auth.signOut();
         firstActivationMode = false;
+        history.replaceState(null, '', '/login.html');
         document.getElementById('newPassword').value = '';
         document.getElementById('newPassword2').value = '';
         showPanel('login');
@@ -349,7 +350,7 @@
     });
 
     novaSupabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
+      if (event === 'PASSWORD_RECOVERY' && !document.getElementById('panel-login')?.classList.contains('active')) {
         firstActivationMode = false;
         showPanel('reset');
         hideMsg();
