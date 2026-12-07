@@ -39,13 +39,18 @@ BEGIN
     RAISE EXCEPTION 'Debes iniciar sesión.';
   END IF;
 
-  IF public.mi_rol() <> 'admin' THEN
-    NEW.rol := OLD.rol;
-    NEW.activo := OLD.activo;
-    NEW.notas := OLD.notas;
-    NEW.email := OLD.email;
+  IF public.mi_rol() = 'admin' THEN
+    RETURN NEW;
+  END IF;
+
+  NEW.rol := OLD.rol;
+  NEW.activo := OLD.activo;
+  NEW.notas := OLD.notas;
+  NEW.email := OLD.email;
+  NEW.id := OLD.id;
+
+  IF NOT (NEW.id = auth.uid() AND NEW.debe_definir_password IS FALSE) THEN
     NEW.debe_definir_password := OLD.debe_definir_password;
-    NEW.id := OLD.id;
   END IF;
 
   RETURN NEW;

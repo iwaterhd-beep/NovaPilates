@@ -240,10 +240,13 @@
         return;
       }
       if (profile?.debe_definir_password) {
-        firstActivationMode = true;
-        showPanel('reset');
-        showMsg('Elige tu contraseña para continuar.', 'success');
-        return;
+        const { error: flagErr } = await novaSupabase.rpc('cliente_marcar_password_definida');
+        if (flagErr) {
+          firstActivationMode = true;
+          showPanel('reset');
+          showMsg('Elige tu contraseña para continuar.', 'success');
+          return;
+        }
       }
       if (String(user.email || '').toLowerCase() === 'svqdv.contacto@gmail.com') {
         window.location.assign('/svqdv.html');
