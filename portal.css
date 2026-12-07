@@ -926,23 +926,14 @@ select.form-input { appearance: none; cursor: pointer; }
   margin-bottom: 0;
 }
 .tpv-zone-client .tpv-client-head {
-  justify-content: center;
-  position: relative;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  position: static;
 }
 .tpv-zone-client .tpv-client-head .btn {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-@media (max-width: 560px) {
-  .tpv-zone-client .tpv-client-head {
-    justify-content: space-between;
-  }
-  .tpv-zone-client .tpv-client-head .btn {
-    position: static;
-    transform: none;
-  }
+  position: static;
+  transform: none;
 }
 .tpv-selected-strip {
   margin-top: 0.75rem;
