@@ -153,7 +153,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
   <script src="/supabase.js?v=20261110s"></script>
-  <script src="/js/ui.js"></script>
+  <script src="/js/ui.js?v=2"></script>
   <script src="/js/cookies-consent.js"></script>
   <script>
     const tabs = document.querySelectorAll('.tab');
@@ -286,9 +286,14 @@
       if (p1 !== p2) return showMsg('Las contraseñas no coinciden.', 'error');
       try {
         showPageSpinner(true);
-        const { error } = await novaSupabase.auth.updateUser({ password: p1 });
-        if (error) throw error;
-        if (firstActivationMode) {
+        let { error } = await novaSupabase.auth.updateUser({ password: p1 });
+        const sameAsOld = error && /different from the old|same as the (old|current)|should be different/i.test(error.message || '');
+        if (error && !sameAsOld) {
+          const { error: rpcErr } = await novaSupabase.rpc('staff_cambiar_mi_password', { p_new_password: p1 });
+          if (rpcErr) throw error;
+          error = null;
+        }
+        if (firstActivationMode || sameAsOld) {
           const { error: flagErr } = await novaSupabase.rpc('cliente_marcar_password_definida');
           if (flagErr) console.warn('marcar password:', flagErr);
           firstActivationMode = false;

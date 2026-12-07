@@ -13,10 +13,10 @@ BEGIN
     RAISE EXCEPTION 'Debes iniciar sesión.';
   END IF;
   v_rol := public.mi_rol();
-  IF v_rol IS NULL OR v_rol NOT IN ('admin', 'empleado') THEN
-    RAISE EXCEPTION 'Solo el equipo del estudio puede cambiar la contraseña aquí.';
+  IF v_rol IS NULL OR v_rol NOT IN ('admin', 'empleado', 'cliente') THEN
+    RAISE EXCEPTION 'No autorizado.';
   END IF;
-  IF p_new_password IS NULL OR length(p_new_password) < 6 THEN
+  IF p_new_password IS NULL OR length(p_new_password) < 8 THEN
     RAISE EXCEPTION 'La contraseña debe tener al menos 6 caracteres.';
   END IF;
   UPDATE auth.users
