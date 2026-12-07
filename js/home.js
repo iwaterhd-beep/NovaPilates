@@ -315,24 +315,118 @@ function bindAddHomeAppButtons() {
   });
 }
 
+function novaReduceMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function initRevealMotion() {
   const root = document.getElementById('page-root');
   if (!root) return;
-  const nodes = root.querySelectorAll('.section, .view-card, .plan-card, .shop-card, .process-step');
-  nodes.forEach(n => n.classList.add('is-in'));
+  const nodes = root.querySelectorAll(
+    '.empezar-head, .view-card, .process-head, .process-step, .plans-head, .plan-card, .ritual-soon, .donde-info, .donde-map, .contacto-inner'
+  );
+  if (novaReduceMotion()) {
+    nodes.forEach((n) => n.classList.add('is-in'));
+    return;
+  }
+  document.documentElement.classList.add('js-motion');
+  nodes.forEach((n, i) => {
+    n.classList.add('reveal');
+    n.style.setProperty('--reveal-delay', `${(i % 4) * 70}ms`);
+  });
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-in');
+      io.unobserve(entry.target);
+    });
+  }, { threshold: 0.14, rootMargin: '0px 0px -10% 0px' });
+  nodes.forEach((n) => io.observe(n));
+}
+
+function initScrollProgress() {
+  const bar = document.querySelector('.scroll-progress i');
+  if (!bar) return;
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+    bar.style.transform = `scaleX(${p})`;
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}
+
+function initHeroParallax() {
+  const media = document.querySelector('.hero-media');
+  if (!media || novaReduceMotion()) return;
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY;
+      if (y < window.innerHeight * 1.25) {
+        media.style.transform = `translate3d(0, ${Math.round(y * 0.32)}px, 0)`;
+      }
+      ticking = false;
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+function initNavSpy() {
+  const links = [...document.querySelectorAll('.nav-links a[href^="#"]')];
+  if (!links.length) return;
+  const map = links
+    .map((a) => {
+      const id = a.getAttribute('href').slice(1);
+      const el = document.getElementById(id);
+      return el ? { a, el } : null;
+    })
+    .filter(Boolean);
+  const setCurrent = () => {
+    const y = window.scrollY + 140;
+    let current = map[0];
+    map.forEach((item) => {
+      if (item.el.offsetTop <= y) current = item;
+    });
+    links.forEach((a) => a.classList.toggle('is-current', a === current?.a));
+  };
+  window.addEventListener('scroll', setCurrent, { passive: true });
+  setCurrent();
+}
+
+function initBackToTop() {
+  if (document.getElementById('backToTop')) return;
+  const btn = document.createElement('a');
+  btn.id = 'backToTop';
+  btn.href = '#inicio';
+  btn.className = 'back-to-top';
+  btn.setAttribute('aria-label', 'Volver arriba');
+  btn.textContent = '↑';
+  document.body.appendChild(btn);
+  const onScroll = () => {
+    btn.classList.toggle('is-visible', window.scrollY > 640);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
 
 async function loadHomeSections() {
   const root = document.getElementById('page-root');
   if (!root) return;
   try {
-    const response = await fetch('sections/home_zen.html?v=23');
+    const response = await fetch('sections/home_zen.html?v=24');
     if (!response.ok) throw new Error('No se pudo cargar la home.');
     root.innerHTML = await response.text();
     await loadPublicPlans();
     initScrollNav();
     initHeroMotion();
     initHeroVideo();
+    initHeroParallax();
+    initScrollProgress();
+    initNavSpy();
+    initBackToTop();
     bindInstagramLinks();
     bindAddHomeAppButtons();
     if (typeof initNovaNav === 'function') initNovaNav();
