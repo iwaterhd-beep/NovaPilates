@@ -26,6 +26,20 @@
   --nav-h: 72px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
+html[data-theme="dark"] {
+  --color-bg:        #141210;
+  --color-bg-soft:   #1C1916;
+  --color-bg-card:   #1C1916;
+  --color-surface:   #241F1B;
+  --color-border:    #3C352F;
+  --color-border-md: #5A5048;
+  --color-cream:     #F4EEE7;
+  --color-cream-dim: #C9BDB3;
+  --color-accent:    #D4C0A8;
+  --color-accent-lt: #E2D3C0;
+  --color-accent-dk: #F4EEE7;
+  --color-muted:     #A89888;
+}
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }

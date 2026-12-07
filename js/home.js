@@ -416,7 +416,7 @@ async function loadHomeSections() {
   const root = document.getElementById('page-root');
   if (!root) return;
   try {
-    const response = await fetch('sections/home_zen.html?v=24');
+    const response = await fetch('sections/home_zen.html?v=25');
     if (!response.ok) throw new Error('No se pudo cargar la home.');
     root.innerHTML = await response.text();
     await loadPublicPlans();
@@ -430,6 +430,7 @@ async function loadHomeSections() {
     bindInstagramLinks();
     bindAddHomeAppButtons();
     if (typeof initNovaNav === 'function') initNovaNav();
+    if (window.NovaTheme && typeof window.NovaTheme.mount === 'function') window.NovaTheme.mount();
     initRevealMotion();
   } catch (error) {
     console.error('Error cargando portada:', error);

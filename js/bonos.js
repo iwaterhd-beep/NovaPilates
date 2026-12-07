@@ -118,6 +118,7 @@ async function loadBonosSections() {
       el.href = NOVA_INSTAGRAM_DM_URL;
     });
     if (typeof initNovaNav === 'function') initNovaNav();
+    if (window.NovaTheme && typeof window.NovaTheme.mount === 'function') window.NovaTheme.mount();
   } catch (err) {
     console.error(err);
   }

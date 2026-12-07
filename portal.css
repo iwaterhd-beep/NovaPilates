@@ -29,6 +29,71 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+html { color-scheme: light; }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg:        #141210;
+  --color-bg-soft:   #1C1916;
+  --color-bg-card:   #1C1916;
+  --color-surface:   #241F1B;
+  --color-border:    #3C352F;
+  --color-border-md: #5A5048;
+  --color-cream:     #F4EEE7;
+  --color-cream-dim: #C9BDB3;
+  --color-accent:    #D4C0A8;
+  --color-accent-lt: #E2D3C0;
+  --color-accent-dk: #F4EEE7;
+  --color-muted:     #A89888;
+  --color-success:   #7dbaa6;
+  --color-danger:    #e08a7a;
+  --color-warning:   #e0b56a;
+  --color-accent-ink:#161310;
+}
+html[data-theme="dark"] .sidebar-brand-mark,
+html[data-theme="dark"] .logo-wordmark,
+html[data-theme="dark"] .logo-isotipo {
+  filter: invert(1);
+}
+html[data-theme="dark"] body.portal-app .sidebar {
+  background: rgba(28, 25, 22, 0.96);
+}
+html[data-theme="dark"] body.portal-app .sidebar-link.active {
+  background: var(--color-surface);
+}
+html[data-theme="dark"] body.portal-app .topbar {
+  background: rgba(20, 18, 16, 0.9);
+}
+html[data-theme="dark"] body.portal-app .bono-card {
+  background: linear-gradient(135deg, #1c1916 0%, #241f1b 100%);
+}
+html[data-theme="dark"] .nova-toast--error {
+  background: #2a1c1a;
+}
+html[data-theme="dark"] .theme-toggle .theme-icon-sun { display: block; }
+html:not([data-theme="dark"]) .theme-toggle .theme-icon-moon { display: block; }
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-cream);
+  border-radius: 12px;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+.theme-toggle .theme-icon { width: 16px; height: 16px; display: none; }
+.theme-toggle--float {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 5;
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { font-size: 16px; }
 body {
@@ -46,8 +111,8 @@ a { color: inherit; text-decoration: none; }
 button { cursor: pointer; border: none; background: none; font-family: inherit; }
 img { display: block; max-width: 100%; }
 ::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: #F5F1EB; }
-::-webkit-scrollbar-thumb { background: #C4BEB2; }
+::-webkit-scrollbar-track { background: var(--color-bg-soft); }
+::-webkit-scrollbar-thumb { background: var(--color-border-md); }
 
 /* ── SIDEBAR ── */
 .sidebar {
@@ -182,7 +247,7 @@ img { display: block; max-width: 100%; }
   display: flex; align-items: center;
   padding: 0 2rem;
   justify-content: space-between;
-  background: rgba(246,244,239,0.82);
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
   backdrop-filter: blur(6px);
   position: sticky; top: 0; z-index: 40;
 }
@@ -1939,7 +2004,7 @@ select.form-input { appearance: none; cursor: pointer; }
 /* Cookie banner, toasts, spinner, confirm */
 #nova-cookie-banner {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
-  background: rgba(255,253,250,.97); border-top: 1px solid var(--color-border, #DFDACF);
+  background: color-mix(in srgb, var(--color-bg) 97%, transparent); border-top: 1px solid var(--color-border, #DFDACF);
   padding: 1rem 1.25rem;
 }
 .nova-cookie-inner {
@@ -1957,7 +2022,7 @@ select.form-input { appearance: none; cursor: pointer; }
   position: fixed; top: 1rem; right: 1rem; z-index: 10000; display: flex; flex-direction: column; gap: .5rem; max-width: min(360px, 92vw);
 }
 .nova-toast {
-  background: #FFFFFF; border: 1px solid #DFDACF; padding: .75rem 1rem; font-size: .88rem;
+  background: var(--color-bg-card); border: 1px solid var(--color-border); color: var(--color-cream); padding: .75rem 1rem; font-size: .88rem;
   opacity: 0; transform: translateY(-6px); transition: .25s ease; box-shadow: 0 8px 24px rgba(0,0,0,.06);
 }
 .nova-toast.show { opacity: 1; transform: none; }
@@ -1979,7 +2044,7 @@ select.form-input { appearance: none; cursor: pointer; }
   position: fixed; inset: 0; background: rgba(74,69,61,.35); display: grid; place-items: center; z-index: 10001; padding: 1rem;
 }
 .nova-confirm {
-  background: #FFFFFF; border: 1px solid #DFDACF; padding: 1.25rem; max-width: 420px; width: 100%;
+  background: var(--color-bg-card); border: 1px solid var(--color-border); color: var(--color-cream); padding: 1.25rem; max-width: 420px; width: 100%;
 }
 .nova-confirm p { margin: 0 0 1rem; line-height: 1.5; }
 .nova-confirm-actions { display: flex; gap: .5rem; justify-content: flex-end; }
@@ -3418,16 +3483,16 @@ body.portal-app {
     var(--color-bg);
 }
 body.portal-app .sidebar {
-  background: rgba(243, 238, 230, 0.96);
+  background: color-mix(in srgb, var(--color-bg-soft) 96%, transparent);
   border-right: 1px solid var(--color-border);
   backdrop-filter: blur(10px);
 }
 body.portal-app .sidebar-link.active {
-  background: #fff;
+  background: var(--color-bg-card);
   box-shadow: inset 3px 0 0 var(--color-accent);
 }
 body.portal-app .topbar {
-  background: rgba(250, 248, 245, 0.88);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
   border-bottom: 1px solid var(--color-border);
 }
 body.portal-app .content {
@@ -3603,7 +3668,7 @@ body.staff-panel .book-day {
     align-self: stretch;
     box-shadow: 0 -10px 28px rgba(38, 38, 38, 0.1);
     padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));
-    background: rgba(250, 248, 245, 0.97);
+    background: color-mix(in srgb, var(--color-bg) 97%, transparent);
     backdrop-filter: blur(10px);
   }
   body.staff-panel .tpv-catalog-split {
