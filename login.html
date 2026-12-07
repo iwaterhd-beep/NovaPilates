@@ -69,6 +69,15 @@
       border-radius: 12px;
     }
     input:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 4.6rem; }
+    .pw-toggle {
+      position: absolute; right: .45rem; top: 50%; transform: translateY(-50%);
+      border: 0; background: transparent; color: var(--accent); cursor: pointer;
+      font-family: var(--font-body); font-size: .72rem; font-weight: 600;
+      letter-spacing: .06em; text-transform: uppercase; padding: .35rem .4rem;
+      min-height: 36px;
+    }
     .btn {
       width: 100%; min-height: 44px; border: 1px solid var(--accent); background: var(--accent);
       color: var(--accent-ink); text-transform: uppercase; letter-spacing: .1em;
@@ -114,7 +123,10 @@
           </div>
           <div class="group">
             <label for="password">Contraseña <span class="optional">(si ya la tienes)</span></label>
-            <input id="password" type="password" autocomplete="current-password" minlength="6" />
+            <div class="pw-wrap">
+              <input id="password" type="password" autocomplete="current-password" minlength="6" />
+              <button type="button" class="pw-toggle" data-pw="password" aria-label="Mostrar contraseña">Ver</button>
+            </div>
           </div>
           <button class="btn" id="loginBtn" type="submit">Entrar</button>
         </form>
@@ -136,11 +148,17 @@
         <form id="resetForm" novalidate>
           <div class="group">
             <label for="newPassword">Nueva contraseña</label>
-            <input id="newPassword" type="password" required autocomplete="new-password" minlength="8" />
+            <div class="pw-wrap">
+              <input id="newPassword" type="password" required autocomplete="new-password" minlength="8" />
+              <button type="button" class="pw-toggle" data-pw="newPassword" aria-label="Mostrar contraseña">Ver</button>
+            </div>
           </div>
           <div class="group">
             <label for="newPassword2">Repetir contraseña</label>
-            <input id="newPassword2" type="password" required autocomplete="new-password" minlength="8" />
+            <div class="pw-wrap">
+              <input id="newPassword2" type="password" required autocomplete="new-password" minlength="8" />
+              <button type="button" class="pw-toggle" data-pw="newPassword2" aria-label="Mostrar contraseña">Ver</button>
+            </div>
           </div>
           <button class="btn" id="resetBtn" type="submit">Guardar contraseña</button>
         </form>
@@ -187,6 +205,17 @@
         document.getElementById('cardSub').textContent = 'Accede a tu espacio personal';
       }
     }
+
+    document.querySelectorAll('.pw-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.getAttribute('data-pw'));
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Ocultar' : 'Ver';
+        btn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      });
+    });
 
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
@@ -298,10 +327,17 @@
           if (flagErr) console.warn('marcar password:', flagErr);
           firstActivationMode = false;
         }
-        showMsg('Contraseña guardada. Entrando…', 'success');
         const { data: { user } } = await novaSupabase.auth.getUser();
-        if (user) await redirectAfterLogin(user);
-        else showPanel('login');
+        const emailGuardado = user?.email || '';
+        await novaSupabase.auth.signOut();
+        firstActivationMode = false;
+        document.getElementById('newPassword').value = '';
+        document.getElementById('newPassword2').value = '';
+        showPanel('login');
+        if (emailGuardado) document.getElementById('email').value = emailGuardado;
+        document.getElementById('password').value = '';
+        document.getElementById('password')?.focus();
+        showMsg('Contraseña guardada. Entra ahora con tu correo y esa clave.', 'success');
       } catch (err) {
         showMsg(friendlyError(err), 'error');
       } finally {
