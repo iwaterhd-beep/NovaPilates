@@ -60,8 +60,33 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .logo-wordmark,
 html[data-theme="dark"] .logo-isotipo,
 html[data-theme="dark"] .footer-logo-main,
-html[data-theme="dark"] .brand-logo-img {
-  filter: invert(1);
+html[data-theme="dark"] .brand-logo-img,
+html[data-theme="dark"] .view-logo,
+html[data-theme="dark"] .merch-brand-logo,
+html[data-theme="dark"] .ritual-hero-logo {
+  filter: invert(1) brightness(1.45) contrast(1.15);
+}
+html[data-theme="dark"] .view-card,
+html[data-theme="dark"] .view-card--accent {
+  background: #2c2723;
+  border-color: #6a5e54;
+}
+html[data-theme="dark"] .view-card:hover,
+html[data-theme="dark"] .view-card--accent:hover {
+  background: #2b2621;
+  border-color: var(--accent);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+}
+html[data-theme="dark"] .ritual-soon-kicker,
+html[data-theme="dark"] .ritual-soon-meta {
+  color: var(--accent);
+}
+html[data-theme="dark"] .ritual-soon-rule {
+  background: var(--accent);
+  opacity: .9;
+}
+html[data-theme="dark"] .ritual-soon-copy {
+  color: var(--ink);
 }
 html[data-theme="dark"] .btn-primary:hover {
   background: var(--accent-soft);
