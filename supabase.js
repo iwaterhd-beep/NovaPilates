@@ -245,12 +245,28 @@ async function getBonoActivo(perfilId) {
     .eq('perfil_id', perfilId)
     .eq('activo', true)
     .gte('fecha_fin', hoy)
-    .order('fecha_inicio', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .lte('fecha_inicio', hoy)
+    .order('fecha_fin', { ascending: true });
 
   if (error) throw error;
-  return data;
+  const rows = data || [];
+  const membresia = rows.find((b) => !/diario/i.test(b.tipo_bono?.nombre || '') && Number(b.sesiones_totales) !== 1);
+  return membresia || rows[0] || null;
+}
+
+async function getBonosVigentes(perfilId) {
+  if (novaIsLocalDemo()) return (novaDemoBonos() || []).filter((b) => b.activo);
+  const hoy = new Date().toISOString().split('T')[0];
+  const { data, error } = await novaSupabase
+    .from('bonos_activos')
+    .select('id, sesiones_totales, sesiones_usadas, fecha_inicio, fecha_fin, activo, tipo_bono:tipo_bono_id(nombre, ilimitado)')
+    .eq('perfil_id', perfilId)
+    .eq('activo', true)
+    .gte('fecha_fin', hoy)
+    .lte('fecha_inicio', hoy)
+    .order('fecha_fin', { ascending: true });
+  if (error) throw error;
+  return data || [];
 }
 
 async function crearReservaSegura(claseId) {

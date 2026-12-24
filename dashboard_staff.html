@@ -15,7 +15,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=75" />
+  <link rel="stylesheet" href="portal.css?v=77" />
 </head>
 <body class="portal-app staff-panel" data-panel-build="2026-12-07-staff-movil">
   <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button>
@@ -58,6 +58,7 @@
           <div class="clases-toolbar-actions">
             <button type="button" class="btn btn-primary" id="abrirNuevaClaseBtn">Nueva clase</button>
             <button type="button" class="btn btn-outline" id="abrirGeneradorSemanalBtn">Rellenar semana</button>
+            <button type="button" class="btn btn-outline" id="exportHorarioHoyBtn">Exportar horario de hoy</button>
             <button type="button" class="btn btn-outline" id="abrirNuevaDisciplinaBtn" style="display:none;">Nueva disciplina</button>
           </div>
         </div>
@@ -81,10 +82,18 @@
         </div>
 
         <div class="card clases-shell staff-cal-detail" id="clasesDetailZone" hidden>
+          <div class="clases-zone" id="claseFichaHead" style="border-bottom:1px solid var(--color-border);">
+            <div class="card-label">Ficha de la clase</div>
+            <p id="claseFichaResumen" class="clases-detail-hint">Pulsa una clase para ver inscritas, plazas y asistencia.</p>
+            <div class="clase-ficha-reserva">
+              <select class="form-input" id="claseFichaCliente"></select>
+              <button type="button" class="btn btn-primary btn-sm" id="claseFichaApuntarBtn">Reservar plaza</button>
+            </div>
+          </div>
           <div class="clases-zone clases-detail-split">
             <div class="clases-detail-col">
               <div class="card-label" style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
-                <span>Asistencia</span>
+                <span>Inscritas y asistencia</span>
                 <button type="button" class="btn btn-outline btn-sm" id="printListaAsistenciaBtn">Imprimir lista</button>
               </div>
               <p id="asistenciaInfo" class="clases-detail-hint">Elige una clase del horario.</p>
@@ -126,7 +135,7 @@
         <div class="card clases-shell">
           <div class="clases-zone">
             <div class="card-label">Clientes con bono vigente</div>
-            <p class="clases-hint">Al asignar uno nuevo se desactiva el anterior.</p>
+            <p class="clases-hint">Asignar a mano activa el bono sin cobrar. Un Bono Diario comprado en TPV no quita la membresía. Pulsa una ficha para cancelar el bono vigente.</p>
             <div class="staff-card-grid" id="rowsBonos"></div>
           </div>
         </div>
@@ -213,6 +222,8 @@
               <button type="button" class="btn btn-primary tpv-pay-btn tpv-pay-tarjeta" id="tpvCobrarTarjeta" data-metodo="tarjeta">Cobrar tarjeta</button>
               <button type="button" class="btn btn-outline tpv-pay-btn" id="tpvCobrarTransferencia" data-metodo="transferencia">Transferencia</button>
               <button type="button" class="btn btn-outline tpv-pay-btn" id="tpvCobrarVale" data-metodo="vale">Ticket regalo</button>
+              <button type="button" class="btn btn-outline tpv-pay-btn" id="tpvCobrarCortesia" data-metodo="cortesia">Cortesía</button>
+              <button type="button" class="btn btn-outline tpv-pay-btn" id="tpvCambiarMembresiaBtn">Cambiar membresía</button>
               <button type="button" class="btn btn-ghost btn-sm" id="tpvVaciarCarrito">Vaciar ticket</button>
             </div>
             <div class="tpv-cart-footer">
@@ -265,6 +276,7 @@
           <div class="caja-estado-actions">
             <button type="button" class="btn btn-primary btn-sm" id="abrirCajaBtn">Abrir caja</button>
             <button type="button" class="btn btn-outline btn-sm" id="cerrarCajaBtn">Cerrar caja</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="reabrirCajaBtn" hidden>Reabrir caja de hoy</button>
           </div>
         </div>
 
@@ -354,6 +366,13 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-label">Archivo por año y mes</div>
+          <p class="clases-hint" style="margin:0 0 .75rem;">Elige un mes para ver solo ese periodo. El funcionamiento de caja, tickets y Holded no cambia.</p>
+          <div id="finanzasArchivo" class="fin-archivo"></div>
+          <div id="finanzasArchivoResumen" class="clases-hint" style="margin:.6rem 0 0;"></div>
         </div>
 
         <div class="card" style="margin-bottom:1rem;">
@@ -605,12 +624,12 @@
         <div class="card clases-shell" id="cardFichaCliente" style="margin-top:1rem;">
           <div class="clases-zone" style="border-bottom:0;">
           <div class="card-label">Ficha</div>
-          <p class="clases-hint">Pulsa una clienta en el directorio o elígela aquí.</p>
+          <p class="clases-hint">Pulsa una ficha en el directorio o elígela aquí. En el equipo puedes cambiar puesto, permisos y retirar el acceso.</p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;align-items:end;">
             <div>
-              <label class="form-label" for="editClienteSelect">Cliente</label>
+              <label class="form-label" for="editClienteSelect">Usuario</label>
               <select class="form-input" id="editClienteSelect">
-                <option value="">Selecciona un cliente...</option>
+                <option value="">Selecciona un usuario...</option>
               </select>
             </div>
             <button class="btn btn-outline" id="recargarFichaClienteBtn" type="button">Recargar ficha</button>
@@ -636,7 +655,28 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem;">
               <input id="editClienteActivo" type="checkbox" checked />
-              <label for="editClienteActivo" style="font-size:.8rem;color:var(--color-muted);">Cliente activo</label>
+              <label for="editClienteActivo" style="font-size:.8rem;color:var(--color-muted);">Cuenta activa</label>
+            </div>
+            <div id="editStaffPermisosWrap" hidden>
+              <div class="form-group" style="margin:0 0 .6rem;">
+                <label class="form-label" for="editStaffPuesto">Puesto</label>
+                <select class="form-input" id="editStaffPuesto">
+                  <option value="recepcion">Recepción</option>
+                  <option value="profesora">Profesora</option>
+                  <option value="gestora">Gestora</option>
+                  <option value="propietaria">Propietaria</option>
+                </select>
+              </div>
+              <p class="clases-hint" style="margin:0 0 .45rem;">Permisos de esta persona. Si marcas uno distinto al del puesto, manda esta lista.</p>
+              <div class="staff-permisos-grid" id="editStaffPermisos">
+                <label><input type="checkbox" data-permiso="cobrar" /> Cobrar</label>
+                <label><input type="checkbox" data-permiso="caja" /> Caja</label>
+                <label><input type="checkbox" data-permiso="clases" /> Clases y asistencia</label>
+                <label><input type="checkbox" data-permiso="finanzas" /> Finanzas</label>
+                <label><input type="checkbox" data-permiso="devolver" /> Devoluciones</label>
+                <label><input type="checkbox" data-permiso="regalar" /> Asignar o regalar bonos</label>
+                <label><input type="checkbox" data-permiso="usuarios" /> Gestionar usuarios</label>
+              </div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;">
               <input class="form-input" id="editClienteDireccion" placeholder="Dirección" />
@@ -706,7 +746,11 @@
         <button class="modal-close" id="closeAsignarBonoModal" type="button" aria-label="Cerrar">×</button>
       </div>
       <form id="asignarBonoForm" class="clases-modal-form">
-          <p class="clases-hint" style="margin:0;">El bono anterior se desactiva. Le llega un correo con la membresía al día.</p>
+          <p class="clases-hint" style="margin:0;"><strong>No se realiza ningún cobro.</strong> Esta asignación es manual. Si la clienta ya tiene membresía, la anterior se desactiva. Un Bono Diario adicional no debe asignarse así si quieres conservar Essential o Priority: véndelo en el TPV.</p>
+          <div class="form-group">
+            <label class="form-label" for="asignarBonoMotivo">Motivo (obligatorio si es cortesía)</label>
+            <input class="form-input" id="asignarBonoMotivo" placeholder="Ej. colaboración, clase de prueba" autocomplete="off" />
+          </div>
         <div class="form-group">
           <label class="form-label" for="clienteSelect">Cliente</label>
           <select class="form-input" id="clienteSelect" required></select>
@@ -952,7 +996,7 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="aforoClase">Plazas (aforo)</label>
-              <input class="form-input" id="aforoClase" type="number" min="1" value="12" />
+              <input class="form-input" id="aforoClase" type="number" min="1" value="11" />
             </div>
           </div>
         </details>
@@ -965,14 +1009,14 @@
   </div>
 
   <div class="modal-overlay" id="generadorSemanalModal">
-    <div class="modal" style="max-width:580px;">
+    <div class="modal modal--wide">
       <div class="modal-header">
         <h2 class="modal-title">Generador semanal de clases</h2>
         <button class="modal-close" id="closeGeneradorSemanalModal" type="button" aria-label="Cerrar">×</button>
       </div>
       <form id="generadorSemanalForm" style="display:grid; gap:1.1rem;">
         <p class="clases-hint" style="margin:0; line-height:1.5;">
-          Genera automáticamente las <strong>24 clases diarias</strong> de la semana: 12 clases de Reformer en Sala Reformer y 12 clases rotativas en Sala Suelo (Pilates Suelo, Yoga, Barre, Sculpt).
+          Reformer se mantiene en sus horas, con 11 plazas. En la Sala Principal eliges disciplina y profesora de cada franja, o la dejas libre. Puedes reutilizar el último horario y cambiar solo lo necesario.
         </p>
         <div class="form-group">
           <label class="form-label" for="genSemanaLunes">Lunes de inicio de la semana</label>
@@ -985,14 +1029,17 @@
             <option value="6" selected>Lunes a Sábado (6 días · 144 clases)</option>
           </select>
         </div>
-        <div class="form-group" style="background:var(--color-bg-soft); border:1px dashed var(--color-border); padding:.85rem 1rem;">
-          <strong style="display:block; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--color-accent); margin-bottom:.4rem;">
-            Estructura de las 24 clases diarias:
-          </strong>
-          <ul style="font-size:.82rem; color:var(--color-cream-dim); padding-left:1.1rem; line-height:1.5;">
-            <li><strong>Sala Reformer (12 clases):</strong> 08:00, 09:00, 10:00, 11:00, 12:00, 13:00, 16:00, 17:00, 18:00, 19:00, 20:00, 21:00 (Aforo: 12 plazas, 55 min).</li>
-            <li><strong>Sala Suelo (12 clases rotativas):</strong> 08:00 a 21:00 intercalando Pilates Suelo, Yoga, Barre y Sculpt (Aforo: 15 plazas, 55 min).</li>
-          </ul>
+        <div class="form-group">
+          <label class="form-label" for="genReformerProfesora">Profesora de Reformer</label>
+          <select class="form-input" id="genReformerProfesora"></select>
+        </div>
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap;">
+            <label class="form-label" style="margin:0;">Sala Principal · cada franja</label>
+            <button type="button" class="btn btn-ghost btn-sm" id="genReutilizarHorarioBtn">Reutilizar último horario</button>
+          </div>
+          <div id="genSalaPrincipalGrid" class="gen-slot-grid"></div>
+          <p class="clases-hint" style="margin:.4rem 0 0;">Aforo de ambas salas: 11 plazas. Una franja en Libre no crea clase.</p>
         </div>
         <div id="genSemanaProgress" style="display:none; font-size:.85rem; color:var(--color-accent); font-weight:600; text-align:center;">
           Generando sesiones en el calendario... por favor espera.
@@ -1136,7 +1183,16 @@
             <label class="form-label" for="modalNuevoRol">Rol</label>
             <select class="form-input" id="modalNuevoRol">
               <option value="cliente">Cliente</option>
-              <option value="empleado">Empleado</option>
+              <option value="empleado">Equipo</option>
+            </select>
+          </div>
+          <div class="form-group" id="modalNuevoPuestoWrap" hidden>
+            <label class="form-label" for="modalNuevoPuesto">Puesto</label>
+            <select class="form-input" id="modalNuevoPuesto">
+              <option value="recepcion">Recepción</option>
+              <option value="profesora">Profesora</option>
+              <option value="gestora">Gestora</option>
+              <option value="propietaria">Propietaria</option>
             </select>
           </div>
           <div class="form-group">
@@ -1203,7 +1259,7 @@
   <div class="modal-overlay" id="nuevoProductoModal">
     <div class="modal">
       <div class="modal-header">
-        <h2 class="modal-title">Nuevo producto</h2>
+        <h2 class="modal-title" id="nuevoProductoTitulo">Nuevo producto</h2>
         <button class="modal-close" id="closeNuevoProductoModal" type="button" aria-label="Cerrar">×</button>
       </div>
       <form id="nuevoProductoForm" style="display:grid;gap:.9rem;">
@@ -1215,6 +1271,10 @@
         <div class="form-group">
           <label class="form-label" for="tpvNuevoProdPrecio">Precio (€)</label>
           <input class="form-input" id="tpvNuevoProdPrecio" type="number" min="0" step="0.01" placeholder="0.00" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="tpvNuevoProdDesc">Descripción</label>
+          <input class="form-input" id="tpvNuevoProdDesc" type="text" placeholder="Opcional" />
         </div>
         <div class="form-group">
           <label class="form-label" for="tpvNuevoProdCat">Categoría</label>
@@ -1428,8 +1488,9 @@
         <p class="tpv-cobro-warn" id="tpvCobroConfirmWarn" hidden>La caja de hoy no está abierta. Puedes cobrar igualmente, pero conviene abrir caja en Finanzas.</p>
         <label class="tpv-print-on-sale" for="tpvPrintOnSale">
           <input type="checkbox" id="tpvPrintOnSale" checked />
-          Imprimir ticket al cobrar
+          Mostrar ticket al cobrar
         </label>
+        <p class="clases-hint" style="margin:0;">Si lo dejas sin marcar, el cobro termina y la recepción queda lista para la siguiente clienta.</p>
         <label class="tpv-print-on-sale" id="tpvMailOnSaleWrap" for="tpvMailOnSale">
           <input type="checkbox" id="tpvMailOnSale" checked />
           Enviar ticket al correo
@@ -1466,9 +1527,25 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="docViewerModal">
+    <div class="modal modal--wide doc-viewer-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="docViewerTitle">Documento</h2>
+        <button class="modal-close" id="closeDocViewerBtn" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <iframe id="docViewerFrame" class="doc-viewer-frame" title="Vista del documento"></iframe>
+      <div class="doc-viewer-actions">
+        <button type="button" class="btn btn-outline" id="docViewerPrintBtn">Imprimir</button>
+        <button type="button" class="btn btn-outline" id="docViewerPdfBtn">Descargar PDF</button>
+        <button type="button" class="btn btn-outline" id="docViewerMailBtn">Enviar por correo</button>
+        <button type="button" class="btn btn-primary" id="docViewerCloseBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toastContainer"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-  <script src="/supabase.js?v=20261110s"></script>
+  <script src="/supabase.js?v=20261221"></script>
   <script src="/js/avatar.js?v=2"></script>
   <script src="/js/ui.js?v=20260905s"></script>
   <script src="/js/cookies-consent.js"></script>
@@ -1694,6 +1771,14 @@
         toast('Solo administración puede abrir Ajustes.', 'error');
         tab = 'tpv';
       }
+      if (tab === 'finanzas' && staffProfile && !staffPuede('finanzas')) {
+        toast('Tu puesto no incluye Finanzas.', 'error');
+        tab = staffPuede('cobrar') ? 'tpv' : 'clases';
+      }
+      if (tab === 'tpv' && staffProfile && !staffPuede('cobrar')) {
+        toast('Tu puesto no incluye el TPV.', 'error');
+        tab = 'clases';
+      }
       if (tab === 'productos' && staffProfile && staffProfile.rol !== 'admin') {
         toast('Solo administración puede gestionar productos.', 'error');
         tab = 'tpv';
@@ -1773,6 +1858,8 @@
         cerrarBtn.disabled = estado !== 'abierta';
         cerrarBtn.title = estado === 'abierta' ? 'Cerrar caja del día' : 'Abre la caja antes de cerrarla';
       }
+      const reabrirBtn = document.getElementById('reabrirCajaBtn');
+      if (reabrirBtn) reabrirBtn.hidden = !(estado === 'cerrada' && staffProfile?.rol === 'admin');
       const bar = document.getElementById('cajaEstadoBar');
       const dot = document.getElementById('cajaEstadoDot');
       if (bar) {
@@ -1881,7 +1968,10 @@
       tpvMostrador: null,
       lastTicket: null,
       tpvPrintWin: null,
+      tpvShowTicketOnSale: false,
       tpvMailOnSale: false,
+      editingProductoId: null,
+      docViewer: null,
       editingTipoBonoId: null,
       editingClaseId: null,
       deletingClaseId: null,
@@ -1950,7 +2040,7 @@
       def.setDate(def.getDate() + 7);
       document.getElementById('modalClaseDupFecha').value = formatDatetimeLocal(def);
       document.getElementById('modalClaseDupTitulo').value = `${baseTitulo} (copia)`;
-      document.getElementById('modalClaseDupAforo').value = String(c.aforo_max || 12);
+      document.getElementById('modalClaseDupAforo').value = String(c.aforo_max || 11);
       document.getElementById('modalClaseDupDuracion').value = String(c.duracion_min || 55);
       document.getElementById('claseDupResumen').textContent = `Origen: ${baseTitulo} · ${new Date(c.fecha_hora).toLocaleString('es-ES')} · ${c.disciplina?.nombre || ''} · ${c.sala?.nombre || 'Sin sala'}`;
       document.getElementById('claseDuplicateModal').classList.add('open');
@@ -2074,7 +2164,7 @@
       appState.editingClaseId = clase.id;
       document.getElementById('modalClaseTitulo').value = clase.titulo || '';
       document.getElementById('modalClaseFecha').value = new Date(clase.fecha).toISOString().slice(0, 16);
-      document.getElementById('modalClaseAforo').value = clase.aforo || 12;
+      document.getElementById('modalClaseAforo').value = clase.aforo || 11;
       document.getElementById('claseEditModal').classList.add('open');
     }
 
@@ -2106,6 +2196,8 @@
       const rol = source === 'tpv' ? 'cliente' : 'cliente';
       document.getElementById('modalNuevoRol').value = rol;
       document.getElementById('modalNuevoRol').disabled = source === 'tpv';
+      const puestoWrap = document.getElementById('modalNuevoPuestoWrap');
+      if (puestoWrap) puestoWrap.hidden = source === 'tpv' || rol === 'cliente';
       initDobSelects('modalNuevoNac');
       clearDob('modalNuevoNac');
       resetNuevoClienteFoto();
@@ -2156,6 +2248,8 @@
       document.getElementById('editClienteDNI').value = '';
       document.getElementById('editClienteEmergencia').value = '';
       document.getElementById('editClienteNotas').value = '';
+      const staffWrapClear = document.getElementById('editStaffPermisosWrap');
+      if (staffWrapClear) staffWrapClear.hidden = true;
       appState.editAvatarFile = null;
       if (typeof applyNovaAvatar === 'function') {
         applyNovaAvatar(document.getElementById('editClienteAvatarPreview'), '', '?');
@@ -2175,6 +2269,7 @@
       document.getElementById('editClienteDNI').value = perfil?.dni || '';
       document.getElementById('editClienteEmergencia').value = perfil?.telefono_emergencia || '';
       document.getElementById('editClienteNotas').value = perfil?.notas || '';
+      fillStaffPermisosEditor(perfil);
       appState.editAvatarFile = null;
       if (typeof applyNovaAvatar === 'function') {
         applyNovaAvatar(
@@ -2193,7 +2288,7 @@
 
     const COLS_SELECT_PERFIL_PRO = [
       'id', 'nombre', 'apellidos', 'email', 'telefono', 'fecha_nacimiento',
-      'direccion', 'ciudad', 'cp', 'dni', 'telefono_emergencia', 'notas', 'rol', 'activo', 'avatar_url'
+      'direccion', 'ciudad', 'cp', 'dni', 'telefono_emergencia', 'notas', 'rol', 'activo', 'avatar_url', 'puesto', 'permisos'
     ];
 
     async function loadClienteDetalleById(clienteId) {
@@ -2465,6 +2560,13 @@
         }
       }
 
+      if (perfilId && rol !== 'cliente') {
+        const puesto = document.getElementById('modalNuevoPuesto')?.value || 'recepcion';
+        const rolFinal = puesto === 'propietaria' ? 'admin' : 'empleado';
+        const { error: puestoErr } = await novaSupabase.from('perfiles').update({ puesto, rol: rolFinal }).eq('id', perfilId);
+        if (puestoErr && !/puesto/i.test(puestoErr.message || '')) console.warn('Puesto:', puestoErr.message);
+      }
+
       if (perfilId) {
         await aplicarFichaTrasAlta(perfilId);
         if (appState.nuevoAvatarFile && typeof novaUploadAvatar === 'function') {
@@ -2504,6 +2606,11 @@
       const session = await getSession();
       if (!session) { window.location.replace('/login.html'); return false; }
       const profile = await getUserProfile(session.user.id);
+      if (profile?.activo === false) {
+        await novaSupabase.auth.signOut();
+        window.location.replace('/login.html?cuenta=inactiva');
+        return false;
+      }
       if (!['admin', 'empleado'].includes(profile.rol)) {
         window.location.replace('/dashboard_cliente.html');
         return false;
@@ -2512,7 +2619,7 @@
       document.getElementById('userName').textContent = profile.nombre || profile.email;
       if (typeof paintNovaSidebarAvatar === 'function') paintNovaSidebarAvatar(profile);
       else document.getElementById('userAvatar').textContent = (profile.nombre?.[0] || 'S').toUpperCase();
-      document.getElementById('userRole').textContent = profile.rol;
+      document.getElementById('userRole').textContent = staffPuestoLabel(profile);
       const delCliente = document.getElementById('eliminarClienteBtn');
       if (delCliente) delCliente.style.display = profile.rol === 'admin' ? '' : 'none';
       const cardDisc = document.getElementById('cardDisciplinasAdmin');
@@ -2671,17 +2778,31 @@
       if (btnNuevo) btnNuevo.style.display = '';
     }
 
-    function openNuevoProductoModal() {
+    function openNuevoProductoModal(producto) {
       if (!staffProfile || staffProfile.rol !== 'admin') {
         toast('Solo administración puede editar el catálogo de tienda.', 'error');
         return;
       }
+      appState.editingProductoId = producto?.id || null;
       const nombre = document.getElementById('tpvNuevoProdNombre');
       const precio = document.getElementById('tpvNuevoProdPrecio');
-      if (nombre) nombre.value = '';
-      if (precio) precio.value = '';
-      populateTpvCategoriasSelect('bebida');
+      const desc = document.getElementById('tpvNuevoProdDesc');
+      const titulo = document.getElementById('nuevoProductoTitulo');
+      const submitBtn = document.getElementById('tpvAddProductoBtn');
+      if (titulo) titulo.textContent = producto ? 'Editar producto' : 'Nuevo producto';
+      if (submitBtn) submitBtn.textContent = producto ? 'Guardar cambios' : 'Añadir producto';
+      if (nombre) nombre.value = producto?.nombre || '';
+      if (precio) precio.value = producto ? String(producto.precio_referencia ?? '') : '';
+      if (desc) desc.value = producto?.descripcion || '';
+      populateTpvCategoriasSelect(producto?.categoria || 'bebida');
       resetTpvProductoImagenPreview();
+      if (producto?.imagen_url) {
+        const preview = document.getElementById('tpvNuevoProdImagenPreview');
+        if (preview) {
+          preview.classList.add('has-image');
+          preview.innerHTML = `<img src="${escHtml(producto.imagen_url)}" alt="" />`;
+        }
+      }
       document.getElementById('nuevoProductoModal')?.classList.add('open');
       nombre?.focus();
     }
@@ -2720,7 +2841,7 @@
       if (fecha) fecha.value = defaultClaseDateTimeLocal();
       if (titulo) titulo.value = '';
       if (duracion) duracion.value = '55';
-      if (aforo) aforo.value = '12';
+      if (aforo) aforo.value = '11';
       if (more) more.open = false;
       document.getElementById('nuevaClaseModal')?.classList.add('open');
       document.getElementById('disciplinaSelect')?.focus();
@@ -2946,9 +3067,79 @@
       }
     }
 
+    function staffPuesto(profile) {
+      const p = profile || staffProfile;
+      if (!p) return '';
+      if (p.puesto) return p.puesto;
+      if (p.rol === 'admin') return 'propietaria';
+      if (p.rol === 'empleado') return 'recepcion';
+      return 'cliente';
+    }
+
+    function staffPuestoLabel(profile) {
+      const map = { propietaria: 'Propietaria', recepcion: 'Recepción', profesora: 'Profesora', gestora: 'Gestora' };
+      return map[staffPuesto(profile)] || (profile?.rol || '');
+    }
+
+    function staffPuede(clave) {
+      const p = staffProfile;
+      if (!p) return false;
+      if (p.permisos && Object.prototype.hasOwnProperty.call(p.permisos, clave)) return !!p.permisos[clave];
+      const puesto = staffPuesto(p);
+      if (puesto === 'propietaria' || p.rol === 'admin') return true;
+      if (puesto === 'gestora') return clave === 'finanzas';
+      if (puesto === 'profesora') return clave === 'clases';
+      if (puesto === 'recepcion') return ['cobrar', 'caja', 'clases', 'devolver', 'regalar'].includes(clave);
+      return p.rol === 'empleado';
+    }
+
+    function staffPermisosPorDefecto(puesto) {
+      if (puesto === 'propietaria') return { cobrar: true, caja: true, clases: true, finanzas: true, devolver: true, regalar: true, usuarios: true };
+      if (puesto === 'gestora') return { cobrar: false, caja: false, clases: false, finanzas: true, devolver: false, regalar: false, usuarios: false };
+      if (puesto === 'profesora') return { cobrar: false, caja: false, clases: true, finanzas: false, devolver: false, regalar: false, usuarios: false };
+      return { cobrar: true, caja: true, clases: true, finanzas: false, devolver: true, regalar: true, usuarios: false };
+    }
+
+    function fillStaffPermisosEditor(perfil) {
+      const wrap = document.getElementById('editStaffPermisosWrap');
+      if (!wrap) return;
+      const esEquipo = perfil && perfil.rol && perfil.rol !== 'cliente';
+      wrap.hidden = !esEquipo;
+      if (!esEquipo) return;
+      const puesto = staffPuesto(perfil);
+      const sel = document.getElementById('editStaffPuesto');
+      if (sel) sel.value = puesto === 'cliente' ? 'recepcion' : puesto;
+      const base = staffPermisosPorDefecto(sel?.value || puesto);
+      const custom = perfil.permisos && typeof perfil.permisos === 'object' ? perfil.permisos : {};
+      wrap.querySelectorAll('[data-permiso]').forEach((box) => {
+        const clave = box.dataset.permiso;
+        box.checked = Object.prototype.hasOwnProperty.call(custom, clave) ? !!custom[clave] : !!base[clave];
+      });
+    }
+
+    function leerStaffPermisosEditor() {
+      const permisos = {};
+      document.querySelectorAll('#editStaffPermisos [data-permiso]').forEach((box) => {
+        permisos[box.dataset.permiso] = !!box.checked;
+      });
+      return permisos;
+    }
+
     function applyStaffSidebarUi() {
       applyStaffTpvUi();
-      const isAdmin = staffProfile && staffProfile.rol === 'admin';
+      const isAdmin = staffProfile && (staffProfile.rol === 'admin' || staffPuesto() === 'propietaria');
+      document.querySelectorAll('.js-tab').forEach((a) => {
+        const tab = a.dataset.tab;
+        let show = true;
+        if (tab === 'finanzas') show = staffPuede('finanzas');
+        if (tab === 'tpv') show = staffPuede('cobrar');
+        if (tab === 'bonos') show = staffPuede('cobrar') || staffPuede('regalar');
+        if (tab === 'usuarios') show = isAdmin || staffPuede('usuarios');
+        if (tab === 'productos' || tab === 'ajustes') show = isAdmin;
+        a.style.display = show ? '' : 'none';
+      });
+      const asignar = document.getElementById('abrirAsignarBonoBtn');
+      if (asignar) asignar.style.display = staffPuede('regalar') ? '' : 'none';
       const aj = document.getElementById('sidebarLinkAjustes');
       if (aj) aj.style.display = isAdmin ? '' : 'none';
       const prodLink = document.getElementById('sidebarLinkProductos');
@@ -2970,7 +3161,7 @@
     async function fetchPerfilesCatalogo() {
       let cols = [
         'id', 'nombre', 'apellidos', 'email', 'rol', 'activo',
-        'telefono', 'dni', 'telefono_emergencia', 'direccion', 'ciudad', 'cp', 'notas'
+        'telefono', 'dni', 'telefono_emergencia', 'direccion', 'ciudad', 'cp', 'notas', 'puesto', 'permisos'
       ];
       for (let attempt = 0; attempt < 24; attempt++) {
         const sel = cols.join(',');
@@ -3065,10 +3256,8 @@
       }
       rowsU.innerHTML = list.map(x => {
         const full = [x.nombre, x.apellidos].filter(Boolean).join(' ') || x.email || 'Sin nombre';
-        const rol = x.rol === 'admin' ? 'Admin' : (x.rol === 'empleado' ? 'Equipo' : 'Cliente');
-        const edit = x.rol === 'cliente'
-          ? `<button class="btn btn-outline btn-sm js-editar-cliente" data-id="${escHtml(x.id)}">Ficha</button>`
-          : '';
+        const rol = x.rol === 'cliente' ? 'Cliente' : staffPuestoLabel(x);
+        const edit = `<button class="btn btn-outline btn-sm js-editar-cliente" data-id="${escHtml(x.id)}">Ficha</button>`;
         return `<article class="staff-person-card">
           <div class="staff-person-av">${escHtml((x.nombre || x.email || '?').charAt(0).toUpperCase())}</div>
           <div class="staff-person-body">
@@ -3151,9 +3340,10 @@
       const cs = document.getElementById('clienteSelect');
       const clientes = (c || []).filter(x => x.rol === 'cliente');
       appState.clientes = clientes;
+      appState.catalogoPerfiles = c || [];
       cs.innerHTML = clientes.map(x => `<option value="${escHtml(x.id)}">${escHtml(nombreClienteDisplay(x))}</option>`).join('');
       const editSel = document.getElementById('editClienteSelect');
-      editSel.innerHTML = '<option value="">Selecciona un cliente...</option>' + clientes.map(x => `<option value="${escHtml(x.id)}">${escHtml(nombreClienteDisplay(x))}</option>`).join('');
+      editSel.innerHTML = '<option value="">Selecciona un usuario...</option>' + (c || []).map(x => `<option value="${escHtml(x.id)}">${escHtml(nombreClienteDisplay(x))}${x.rol === 'cliente' ? '' : ' · ' + staffPuestoLabel(x)}</option>`).join('');
       const notifDestino = document.getElementById('notifDestino');
       notifDestino.innerHTML = '<option value="">Solo tablero (no se envía correo)</option><option value="__todas__">Todas las clientas activas (correo)</option>' + (c || [])
         .filter(x => x.rol === 'cliente')
@@ -3751,7 +3941,7 @@
     function tpvSyncPayButtons() {
       if (appState.tpvCobrando) return;
       const ready = !!(appState.selectedCliente && (appState.tpvCart || []).length);
-      ['tpvCobrarEfectivo', 'tpvCobrarTarjeta', 'tpvCobrarTransferencia', 'tpvCobrarVale'].forEach((id) => {
+      ['tpvCobrarEfectivo', 'tpvCobrarTarjeta', 'tpvCobrarTransferencia', 'tpvCobrarVale', 'tpvCobrarCortesia', 'tpvCambiarMembresiaBtn'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.disabled = !ready;
       });
@@ -3761,7 +3951,7 @@
 
     function tpvSetPayButtonsDisabled(disabled) {
       if (disabled) {
-        ['tpvCobrarEfectivo', 'tpvCobrarTarjeta', 'tpvCobrarTransferencia', 'tpvCobrarVale', 'tpvVaciarCarrito'].forEach((id) => {
+        ['tpvCobrarEfectivo', 'tpvCobrarTarjeta', 'tpvCobrarTransferencia', 'tpvCobrarVale', 'tpvCobrarCortesia', 'tpvCambiarMembresiaBtn', 'tpvVaciarCarrito'].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.disabled = true;
         });
@@ -3933,8 +4123,20 @@
         return;
       }
       for (const line of cart) {
-        if (tpvLineImporte(line) <= 0) {
-          toast('Revisa los importes: cada línea debe ser mayor que cero.', 'error');
+        if (tpvLineImporte(line) < 0) {
+          toast('Revisa los importes: no pueden ser negativos.', 'error');
+          return;
+        }
+      }
+      if (metodoPago !== 'cortesia' && tpvCartTotal() <= 0) {
+        toast('Un ticket a 0 € se registra con Cortesía e indica el motivo en la nota.', 'error');
+        return;
+      }
+      if (metodoPago === 'cortesia') {
+        const motivo = (document.getElementById('tpvNota')?.value || '').trim();
+        if (!motivo) {
+          toast('Escribe el motivo de la cortesía en la nota del ticket.', 'error');
+          document.getElementById('tpvNota')?.focus();
           return;
         }
       }
@@ -4005,7 +4207,7 @@
         if (error) {
           const m = error.message || '';
           if (/function.*tpv_cobrar_ticket|does not exist/i.test(m)) {
-            toast('Falta ejecutar en Supabase el SQL supabase_patch_devoluciones.sql', 'error');
+            toast('Falta ejecutar en Supabase supabase_patch_ultimos_cambios_nova.sql', 'error');
             return;
           }
           throw error;
@@ -4075,21 +4277,21 @@
           toast(`Cobro con ticket regalo registrado. Saldo restante: ${tpvFmtEur(restante)}`, 'success');
           tpvResetValeRow();
         } else {
-          toast('Cobro registrado. El ticket se abre para imprimir.', 'success');
+          toast(appState.tpvShowTicketOnSale ? 'Cobro registrado. Puedes cerrar el ticket y seguir en el TPV.' : 'Cobro registrado. Recepción lista para la siguiente clienta.', 'success');
         }
-        const printWin = appState.tpvPrintWin;
         appState.tpvPrintWin = null;
-        if (printWin && !printWin.closed && appState.lastTicket) {
-          try {
-            printWin.document.open();
-            printWin.document.write(tpvTicketHtml(appState.lastTicket));
-            printWin.document.close();
-            tpvImprimirVentana(printWin);
-          } catch (printEx) {
-            console.warn('Impresión TPV', printEx);
-            try { printWin.close(); } catch (_) {}
-            toast('El cobro está hecho. Imprime el ticket con el botón Ticket.', 'info');
-          }
+        if (appState.tpvShowTicketOnSale && appState.lastTicket) {
+          const t = appState.lastTicket;
+          tpvMostrarDocumento(tpvTicketHtml(t), {
+            kind: 'ticket',
+            title: 'Ticket',
+            email: t.clienteEmail || '',
+            nombre: t.clienteNombre || '',
+            numero: t.numeroTicket || '',
+            total: tpvFmtEur(t.importe),
+            metodo: tpvMetodoLabel(t.metodoPago),
+            lineas: (t.lineas || []).map((l) => l.nombre)
+          });
         }
         if (appState.tpvMailOnSale && !tpvEsMostrador(cliente) && cliente.email && appState.lastTicket) {
           const t = appState.lastTicket;
@@ -4249,10 +4451,11 @@
           ${thumb}
           <div class="staff-person-body">
             <h3>${escHtml(p.nombre)}</h3>
-            <p>${escHtml(tpvCategoriaLabel(p.categoria))} · ${Number(p.precio_referencia || 0).toFixed(2)} €</p>
+            <p>${escHtml(tpvCategoriaLabel(p.categoria))} · ${Number(p.precio_referencia || 0).toFixed(2)} €${p.descripcion ? ` · ${escHtml(p.descripcion)}` : ''}</p>
           </div>
           <span class="staff-class-pill" style="background:${p.activo ? '#c9a96e' : '#8a7f74'}">${p.activo ? 'Activo' : 'Oculto'}</span>
           <div class="staff-class-actions">
+            <button type="button" class="btn btn-outline btn-sm js-tpv-edit-prod" data-id="${p.id}">Editar</button>
             <button type="button" class="btn btn-outline btn-sm js-tpv-toggle-prod" data-id="${p.id}" data-activo="${p.activo ? '1' : '0'}">${p.activo ? 'Desactivar' : 'Activar'}</button>
           </div>
         </article>`;
@@ -4389,43 +4592,51 @@
       }
     }
 
+    function tpvCerrarDocumento() {
+      document.getElementById('docViewerModal')?.classList.remove('open');
+      const frame = document.getElementById('docViewerFrame');
+      if (frame) frame.srcdoc = '';
+      appState.docViewer = null;
+    }
+
+    function tpvMostrarDocumento(html, opts) {
+      const frame = document.getElementById('docViewerFrame');
+      const modal = document.getElementById('docViewerModal');
+      const title = document.getElementById('docViewerTitle');
+      if (!frame || !modal) return null;
+      appState.docViewer = {
+        html,
+        kind: opts?.kind || 'documento',
+        email: opts?.email || '',
+        nombre: opts?.nombre || '',
+        numero: opts?.numero || '',
+        total: opts?.total || '',
+        metodo: opts?.metodo || '',
+        lineas: opts?.lineas || []
+      };
+      if (title) title.textContent = opts?.title || 'Documento';
+      frame.srcdoc = html;
+      modal.classList.add('open');
+      const mailBtn = document.getElementById('docViewerMailBtn');
+      if (mailBtn) mailBtn.hidden = !appState.docViewer.email;
+      return frame;
+    }
+
     function tpvAbrirVentanaImpresion(html, opts) {
-      const features = opts && opts.wide
-        ? 'width=920,height=1100'
-        : 'width=420,height=760';
-      const w = window.open('', '_blank', features);
-      if (!w) {
-        toast('Bloqueador de ventanas impide imprimir. Permite ventanas emergentes para el TPV.', 'error');
-        return null;
-      }
-      w.document.write(html);
-      w.document.close();
-      w.focus();
-      return w;
+      return tpvMostrarDocumento(html, opts || {});
     }
 
     function tpvImprimirVentana(w) {
-      if (!w) return;
+      const frame = document.getElementById('docViewerFrame');
+      const target = frame?.contentWindow;
+      if (!target) return;
       const imprimir = () => {
         try {
-          w.focus();
-          w.print();
+          target.focus();
+          target.print();
         } catch (_) {}
       };
-      const waitImages = () => {
-        const imgs = Array.from(w.document.images || []);
-        const pending = imgs.filter((img) => !img.complete);
-        if (!pending.length) {
-          setTimeout(imprimir, 80);
-          return;
-        }
-        Promise.all(pending.map((img) => new Promise((resolve) => {
-          img.addEventListener('load', resolve, { once: true });
-          img.addEventListener('error', resolve, { once: true });
-        }))).then(() => setTimeout(imprimir, 80));
-      };
-      if (w.document.readyState === 'complete') waitImages();
-      else w.onload = waitImages;
+      setTimeout(imprimir, 180);
     }
 
     function tpvFmtEur(n) {
@@ -4574,8 +4785,16 @@
         toast('No hay ticket para imprimir todavía.', 'info');
         return;
       }
-      const w = tpvAbrirVentanaImpresion(tpvTicketHtml(t));
-      tpvImprimirVentana(w);
+      tpvMostrarDocumento(tpvTicketHtml(t), {
+        kind: 'ticket',
+        title: 'Ticket',
+        email: t.clienteEmail || '',
+        nombre: t.clienteNombre || '',
+        numero: t.numeroTicket || '',
+        total: tpvFmtEur(t.importe),
+        metodo: tpvMetodoLabel(t.metodoPago),
+        lineas: (t.lineas || []).map((l) => `${l.nombre || 'Línea'} · ${tpvFmtEur((Number(l.unitPrice) || 0) * (Number(l.qty) || 1))}`)
+      });
     }
 
     function lineasDesdeDetalleTx(tx) {
@@ -4668,8 +4887,20 @@
         toast('No se pudo reconstruir el ticket.', 'error');
         return;
       }
-      const w = tpvAbrirVentanaImpresion(tpvTicketHtml(ticket));
-      tpvImprimirVentana(w);
+      printTicketFrom(ticket);
+    }
+
+    function printTicketFrom(t) {
+      tpvMostrarDocumento(tpvTicketHtml(t), {
+        kind: 'ticket',
+        title: 'Ticket',
+        email: t.clienteEmail || '',
+        nombre: t.clienteNombre || '',
+        numero: t.numeroTicket || '',
+        total: tpvFmtEur(t.importe),
+        metodo: tpvMetodoLabel(t.metodoPago),
+        lineas: (t.lineas || []).map((l) => l.nombre || 'Línea')
+      });
     }
 
     function tpvMatchCatalogLine(l) {
@@ -5019,8 +5250,17 @@
     }
 
     function imprimirFactura(d) {
-      const w = tpvAbrirVentanaImpresion(construirFacturaHtml(d), { wide: true });
-      tpvImprimirVentana(w);
+      const lineas = (d.lineas || []).map((l) => `${l.nombre || 'Línea'} · ${tpvFmtEur((Number(l.unitPrice) || 0) * (Number(l.qty) || 1))}`);
+      tpvMostrarDocumento(construirFacturaHtml(d), {
+        kind: 'factura',
+        title: d.numero ? `Factura ${d.numero}` : 'Factura',
+        email: d.clienteEmail || d.perfil?.email || '',
+        nombre: d.clienteNombre || '',
+        numero: d.numero || '',
+        total: tpvFmtEur(d.importeTotal != null ? d.importeTotal : d.importe_total),
+        metodo: d.metodoPago || d.metodo_pago || '',
+        lineas: lineas.length ? lineas : ['Factura']
+      });
     }
 
     async function fetchFactura(id) {
@@ -5088,7 +5328,7 @@
       const rows = document.getElementById('rowsFacturas');
       const count = document.getElementById('finFacturasCount');
       if (!rows) return;
-      const list = appState.facturasAll || [];
+      const list = facturasEnRangoFinanzas(appState.facturasAll || []);
       rows.innerHTML = list.map((f) => {
         const anulada = f.estado === 'anulada';
         const cliente = f.cliente_nombre || f.perfil?.nombre || f.perfil?.email || '-';
@@ -5392,7 +5632,13 @@
     function renderCajasHistorial() {
       const rows = document.getElementById('rowsCajasHistorial');
       if (!rows) return;
-      const list = appState.cajasHistorial || [];
+      const desde = document.getElementById('finanzasFiltroDesde')?.value || '';
+      const hasta = document.getElementById('finanzasFiltroHasta')?.value || '';
+      const list = (appState.cajasHistorial || []).filter((c) => {
+        if (desde && c.fecha < desde) return false;
+        if (hasta && c.fecha > hasta) return false;
+        return true;
+      });
       rows.innerHTML = list.map((c) => `
         <tr>
           <td style="white-space:nowrap;">${new Date(c.fecha + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })}</td>
@@ -5687,14 +5933,24 @@
       const weekStart = appState.staffWeekStart;
       const weekEnd = new Date(weekStart);
       weekEnd.setDate(weekEnd.getDate() + 7);
-      const { data, error } = await novaSupabase
+      let { data, error } = await novaSupabase
         .from('clases')
-        .select('id,titulo,fecha_hora,aforo_max,duracion_min,disciplina_id,sala_id,disciplina:disciplina_id(nombre),sala:sala_id(nombre)')
+        .select('id,titulo,fecha_hora,aforo_max,duracion_min,disciplina_id,sala_id,instructora_id,disciplina:disciplina_id(nombre),sala:sala_id(nombre),instructora:instructora_id(nombre,apellidos)')
         .gte('fecha_hora', weekStart.toISOString())
         .lt('fecha_hora', weekEnd.toISOString())
         .eq('cancelada', false)
         .order('fecha_hora', { ascending: true })
         .limit(250);
+      if (error && /instructora/i.test(error.message || '')) {
+        ({ data, error } = await novaSupabase
+          .from('clases')
+          .select('id,titulo,fecha_hora,aforo_max,duracion_min,disciplina_id,sala_id,disciplina:disciplina_id(nombre),sala:sala_id(nombre)')
+          .gte('fecha_hora', weekStart.toISOString())
+          .lt('fecha_hora', weekEnd.toISOString())
+          .eq('cancelada', false)
+          .order('fecha_hora', { ascending: true })
+          .limit(250));
+      }
       if (error) {
         toast(error.message || 'No se pudieron cargar las clases', 'error');
         appState.clasesLista = [];
@@ -5810,7 +6066,7 @@
           <div class="staff-class-actions">
             <button class="btn btn-outline btn-sm js-editar-clase" data-id="${escHtml(c.id)}" data-titulo="${escHtml(c.titulo || '')}" data-fecha="${escHtml(c.fecha_hora)}" data-aforo="${escHtml(c.aforo_max)}">Editar</button>
             <button class="btn btn-outline btn-sm js-duplicar-clase" data-id="${escHtml(c.id)}">Duplicar</button>
-            <button class="btn btn-ghost btn-sm js-asistencia-clase" data-id="${escHtml(c.id)}" data-nombre="${escHtml(tituloClase)}">Asistencia</button>
+            <button class="btn btn-ghost btn-sm js-asistencia-clase" data-id="${escHtml(c.id)}" data-nombre="${escHtml(tituloClase)}">Ver ficha</button>
             <button class="btn btn-danger btn-sm js-eliminar-clase" data-id="${escHtml(c.id)}">Eliminar</button>
           </div>
         </article>`;
@@ -5830,6 +6086,21 @@
       if (detail) detail.hidden = false;
       appState.staffSelectedClaseId = claseId;
       renderStaffCalendario();
+      const clase = (appState.clasesLista || []).find((c) => String(c.id) === String(claseId));
+      const aforo = Number(clase?.aforo_max) || 0;
+      const ocup = (data || []).filter((r) => !r.lista_espera && r.estado !== 'cancelada').length;
+      const libres = Math.max(0, aforo - ocup);
+      const cuando = clase?.fecha_hora ? new Date(clase.fecha_hora).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+      const profe = nombreClienteDisplay(clase?.instructora) || 'Sin profesora asignada';
+      const resumen = document.getElementById('claseFichaResumen');
+      if (resumen) {
+        resumen.textContent = `${claseNombre} · ${clase?.disciplina?.nombre || ''} · ${cuando} · ${clase?.sala?.nombre || 'Sala'} · ${profe} · ${ocup}/${aforo || '—'} ocupadas · ${libres} libres`;
+      }
+      const selCli = document.getElementById('claseFichaCliente');
+      if (selCli) {
+        selCli.innerHTML = '<option value="">Elegir clienta para reservar</option>' + (appState.clientes || []).map((c) => `<option value="${escHtml(c.id)}">${escHtml(nombreClienteDisplay(c))}</option>`).join('');
+      }
+      detail?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
       const normales = (data || []).filter(r => !r.lista_espera && r.estado !== 'cancelada');
       const espera = (data || [])
@@ -5847,6 +6118,7 @@
             <button class="btn btn-primary btn-sm js-asistio" data-reserva="${escHtml(r.id)}">Asistió</button>
             <button class="btn btn-outline btn-sm js-noasistio" data-reserva="${escHtml(r.id)}">No asistió</button>
             <button class="btn btn-ghost btn-sm js-confirmada" data-reserva="${escHtml(r.id)}">Confirmada</button>
+            <button class="btn btn-danger btn-sm js-ficha-cancelar" data-reserva="${escHtml(r.id)}">Cancelar</button>
           </td>
         </tr>`).join('') || '<tr><td colspan="4">No hay reservas activas para esta clase.</td></tr>';
       rows.dataset.claseId = claseId;
@@ -5872,6 +6144,61 @@
     function asistenciaEstadoLabel(estado) {
       const map = { confirmada: 'Confirmada', asistida: 'Asistió', no_asistio: 'No asistió', cancelada: 'Cancelada' };
       return map[estado] || String(estado || '—');
+    }
+
+    async function exportHorarioHoyCsv() {
+      const hoy = new Date();
+      const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      const fin = new Date(inicio);
+      fin.setDate(fin.getDate() + 1);
+      const { data: clases, error } = await novaSupabase
+        .from('clases')
+        .select('id,titulo,fecha_hora,aforo_max,disciplina:disciplina_id(nombre),sala:sala_id(nombre),instructora:instructora_id(nombre,apellidos)')
+        .gte('fecha_hora', inicio.toISOString())
+        .lt('fecha_hora', fin.toISOString())
+        .eq('cancelada', false)
+        .order('fecha_hora', { ascending: true });
+      if (error) throw error;
+      const ids = (clases || []).map((c) => c.id);
+      let reservas = [];
+      if (ids.length) {
+        const res = await novaSupabase
+          .from('reservas')
+          .select('clase_id,estado,lista_espera,perfil:perfil_id(nombre,apellidos,email,telefono)')
+          .in('clase_id', ids)
+          .in('estado', ['confirmada', 'asistida', 'no_asistio']);
+        if (res.error) throw res.error;
+        reservas = res.data || [];
+      }
+      const headers = ['hora', 'clase', 'disciplina', 'sala', 'profesora', 'aforo', 'clienta', 'email', 'telefono', 'estado', 'lista_espera'];
+      const lines = [headers.join(',')];
+      (clases || []).forEach((c) => {
+        const hora = new Date(c.fecha_hora).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        const propias = reservas.filter((r) => r.clase_id === c.id);
+        const filas = propias.length ? propias : [{ perfil: {}, estado: '', lista_espera: false }];
+        filas.forEach((r) => {
+          lines.push([
+            hora,
+            c.titulo || '',
+            c.disciplina?.nombre || '',
+            c.sala?.nombre || '',
+            nombreClienteDisplay(c.instructora) || '',
+            c.aforo_max || '',
+            nombreClienteDisplay(r.perfil) || '',
+            r.perfil?.email || '',
+            r.perfil?.telefono || '',
+            r.estado || '',
+            r.lista_espera ? 'Si' : 'No'
+          ].map(csvEscapeCell).join(','));
+        });
+      });
+      const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nova-horario-${inicio.toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast(`Horario de hoy exportado (${(clases || []).length} clase(s)).`, 'success');
     }
 
     function printListaAsistencia() {
@@ -6021,7 +6348,7 @@
     async function loadBonos() {
       const { data } = await novaSupabase
         .from('bonos_activos')
-        .select('sesiones_totales,sesiones_usadas,fecha_fin,tipo_bono:tipo_bono_id(nombre),perfil:perfil_id(nombre,email)')
+        .select('id,perfil_id,sesiones_totales,sesiones_usadas,fecha_fin,tipo_bono:tipo_bono_id(nombre),perfil:perfil_id(nombre,email)')
         .eq('activo', true)
         .order('created_at', { ascending: false })
         .limit(50);
@@ -6051,6 +6378,7 @@
             <h3>${cliente}</h3>
             <p>${bono} · ${uso} · vence ${escHtml(vence)}</p>
           </div>
+          ${staffPuede('regalar') ? `<button type="button" class="btn btn-outline btn-sm js-cancelar-bono" data-id="${escHtml(b.id)}" data-cliente="${cliente}">Cancelar bono vigente</button>` : ''}
         </article>`;
       }).join('') || '<div class="book-empty-card"><h3>Nadie tiene bono activo</h3><p>Asigna uno desde el botón de arriba.</p></div>';
     }
@@ -6393,6 +6721,9 @@
       appState.finanzasTxAll = list;
       populateFinanzasBonoFilter();
       renderFinanzasRows();
+      renderFinanzasArchivo();
+      renderFacturas();
+      renderCajasHistorial();
 
       const suma = (arr) => arr.reduce((acc, x) => acc + Number(x.importe || 0), 0);
       const total = suma(hoy);
@@ -6522,7 +6853,7 @@
           toast('La clase debe ser en una fecha y hora futuras.', 'error');
           return;
         }
-        const aforo = Number(document.getElementById('aforoClase').value || 12);
+        const aforo = Number(document.getElementById('aforoClase').value || 11);
         const duracionMin = Number(document.getElementById('duracionMinClase').value || 55);
         if (Number.isNaN(aforo) || aforo < 1) {
           toast('Aforo inválido.', 'error');
@@ -6702,7 +7033,7 @@
           id: btnEditar.dataset.id,
           titulo: btnEditar.dataset.titulo || '',
           fecha: btnEditar.dataset.fecha,
-          aforo: Number(btnEditar.dataset.aforo || 12)
+          aforo: Number(btnEditar.dataset.aforo || 11)
         });
         return;
       }
@@ -6976,6 +7307,13 @@
         return;
       }
 
+      const btnEditProd = e.target.closest('.js-tpv-edit-prod');
+      if (btnEditProd) {
+        const prod = (appState.productosTiendaAll || []).find((p) => String(p.id) === String(btnEditProd.dataset.id));
+        if (prod) openNuevoProductoModal(prod);
+        return;
+      }
+
       const btnToggleProd = e.target.closest('.js-tpv-toggle-prod');
       if (btnToggleProd) {
         if (!staffProfile || staffProfile.rol !== 'admin') return;
@@ -7083,6 +7421,19 @@
     document.getElementById('printListaAsistenciaBtn')?.addEventListener('click', () => {
       printListaAsistencia();
     });
+    document.getElementById('exportHorarioHoyBtn')?.addEventListener('click', async () => {
+      try {
+        await exportHorarioHoyCsv();
+      } catch (err) {
+        toast(err.message || 'No se pudo exportar el horario de hoy', 'error');
+      }
+    });
+    document.getElementById('editStaffPuesto')?.addEventListener('change', () => {
+      const base = staffPermisosPorDefecto(document.getElementById('editStaffPuesto').value);
+      document.querySelectorAll('#editStaffPermisos [data-permiso]').forEach((box) => {
+        box.checked = !!base[box.dataset.permiso];
+      });
+    });
     document.getElementById('tpvLastTicket')?.addEventListener('click', async (e) => {
       const btnTicket = e.target.closest('.js-tpv-ver-ticket');
       const btnFactura = e.target.closest('.js-tpv-ver-factura');
@@ -7164,11 +7515,7 @@
         localStorage.setItem('nova_tpv_mail_on_sale', mailOn ? '1' : '0');
       } catch (_) {}
       appState.tpvPrintWin = null;
-      if (printOn) {
-        const w = window.open('about:blank', 'nova_tpv_ticket', 'width=420,height=760');
-        appState.tpvPrintWin = w || null;
-        if (!w) toast('Permite ventanas emergentes para imprimir el ticket.', 'info');
-      }
+      appState.tpvShowTicketOnSale = printOn;
       closeTpvCobroConfirmModal(true);
     });
     document.getElementById('tpvCobroEntrega')?.addEventListener('input', () => tpvRefreshCambioUi());
@@ -7266,6 +7613,7 @@
       else if (open.id === 'tpvCobroConfirmModal') closeTpvCobroConfirmModal(false);
       else if (open.id === 'devolverCobroModal') closeDevolverCobroModal(false);
       else if (open.id === 'miPasswordModal') closeMiPasswordModal();
+      else if (open.id === 'docViewerModal') tpvCerrarDocumento();
     });
     document.getElementById('closeAnularVentaModal')?.addEventListener('click', () => closeAnularVentaModal(false));
     document.getElementById('cancelAnularVentaBtn')?.addEventListener('click', () => closeAnularVentaModal(false));
@@ -7306,7 +7654,7 @@
     document.getElementById('nuevaDisciplinaModal')?.addEventListener('click', (e) => {
       if (e.target.id === 'nuevaDisciplinaModal') closeNuevaDisciplinaModal();
     });
-    document.getElementById('abrirNuevoProductoBtn')?.addEventListener('click', openNuevoProductoModal);
+    document.getElementById('abrirNuevoProductoBtn')?.addEventListener('click', () => openNuevoProductoModal());
     document.getElementById('closeNuevoProductoModal')?.addEventListener('click', closeNuevoProductoModal);
     document.getElementById('cancelNuevoProductoBtn')?.addEventListener('click', closeNuevoProductoModal);
     document.getElementById('nuevoProductoModal')?.addEventListener('click', (e) => {
@@ -7339,27 +7687,54 @@
         const nombre = document.getElementById('tpvNuevoProdNombre').value.trim();
         const precio = Number(document.getElementById('tpvNuevoProdPrecio').value || 0);
         const categoria = document.getElementById('tpvNuevoProdCat').value || 'otro';
+        const descripcion = document.getElementById('tpvNuevoProdDesc')?.value.trim() || null;
         if (!nombre) {
           toast('Indica el nombre del producto.', 'error');
           return;
         }
+        if (Number.isNaN(precio) || precio < 0) {
+          toast('El precio no puede ser negativo. 0 € es válido para una cortesía.', 'error');
+          return;
+        }
         if (submitBtn) submitBtn.disabled = true;
-        let imagen_url = null;
+        let imagen_url = undefined;
         if (appState.tpvNuevoProdFile) {
           imagen_url = await uploadProductoTiendaImagen(appState.tpvNuevoProdFile);
         }
+        const editId = appState.editingProductoId;
+        if (editId) {
+          const actual = (appState.productosTiendaAll || []).find((p) => p.id === editId);
+          const patch = { nombre, precio_referencia: precio, categoria, descripcion };
+          if (imagen_url) patch.imagen_url = imagen_url;
+          else if (actual && !document.getElementById('tpvNuevoProdImagenPreview')?.classList.contains('has-image')) patch.imagen_url = null;
+          let { error } = await novaSupabase.from('productos_tienda').update(patch).eq('id', editId);
+          if (error && /descripcion/i.test(error.message || '')) {
+            delete patch.descripcion;
+            ({ error } = await novaSupabase.from('productos_tienda').update(patch).eq('id', editId));
+          }
+          if (error) throw error;
+          closeNuevoProductoModal();
+          toast('Producto actualizado. Los tickets anteriores no cambian.', 'success');
+        } else {
         const ordenBase = (appState.productosTiendaAll || []).reduce((m, p) => Math.max(m, Number(p.orden) || 0), 0);
-        const { error } = await novaSupabase.from('productos_tienda').insert({
+        const payload = {
           nombre,
           precio_referencia: precio,
           categoria,
-          imagen_url,
+          descripcion,
+          imagen_url: imagen_url || null,
           activo: true,
           orden: ordenBase + 1
-        });
+        };
+        let { error } = await novaSupabase.from('productos_tienda').insert(payload);
+        if (error && /descripcion/i.test(error.message || '')) {
+          delete payload.descripcion;
+          ({ error } = await novaSupabase.from('productos_tienda').insert(payload));
+        }
         if (error) throw error;
         closeNuevoProductoModal();
         toast('Producto añadido al catálogo', 'success');
+        }
         await loadCatalogs();
       } catch (err) {
         toast(err.message || 'No se pudo añadir el producto', 'error');
@@ -7498,6 +7873,20 @@
           dni,
           telefono_emergencia: telefonoEmergencia
         };
+        const ficha = (appState.usuariosCatalogo || []).find((x) => String(x.id) === String(clienteId));
+        if (ficha && ficha.rol !== 'cliente') {
+          if (clienteId === staffProfile.id && !activo) {
+            toast('No puedes desactivar tu propia cuenta.', 'error');
+            return;
+          }
+          const puesto = document.getElementById('editStaffPuesto')?.value || 'recepcion';
+          payloadPro.puesto = puesto;
+          payloadPro.permisos = leerStaffPermisosEditor();
+          payloadPro.rol = puesto === 'propietaria' ? 'admin' : 'empleado';
+          payloadBase.puesto = puesto;
+          payloadBase.permisos = payloadPro.permisos;
+          payloadBase.rol = payloadPro.rol;
+        }
 
         await perfilesUpdateConFallbackSchema(clienteId, payloadPro, payloadBase);
         if (appState.editAvatarFile && typeof novaUploadAvatar === 'function') {
@@ -7814,13 +8203,36 @@
           toast('Elige cliente y tipo de bono.', 'error');
           return;
         }
+        if (!staffPuede('regalar')) {
+          toast('No tienes permiso para asignar un bono sin cobro.', 'error');
+          return;
+        }
+        const motivo = document.getElementById('asignarBonoMotivo')?.value.trim() || '';
+        if (!motivo) {
+          toast('Indica el motivo. Esta asignación no cobra nada.', 'error');
+          return;
+        }
         const sesiones = option.getAttribute('data-sesiones');
         const dias = Number(option.getAttribute('data-dias') || 30);
         const fechaFinInput = document.getElementById('fechaFinBono').value;
         const fechaFin = fechaFinInput || new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
+        const esDiario = /diario/i.test(option.textContent || '') || Number(sesiones) === 1;
 
-        const { error: disableErr } = await novaSupabase.from('bonos_activos').update({ activo: false }).eq('perfil_id', clienteId).eq('activo', true);
-        if (disableErr) throw disableErr;
+        if (!esDiario) {
+          const { data: vigentes, error: vigentesErr } = await novaSupabase
+            .from('bonos_activos')
+            .select('id,tipo_bono:tipo_bono_id(nombre,sesiones)')
+            .eq('perfil_id', clienteId)
+            .eq('activo', true);
+          if (vigentesErr) throw vigentesErr;
+          const idsMembresia = (vigentes || [])
+            .filter((b) => !/diario/i.test(b.tipo_bono?.nombre || '') && Number(b.tipo_bono?.sesiones) !== 1)
+            .map((b) => b.id);
+          if (idsMembresia.length) {
+            const { error: disableErr } = await novaSupabase.from('bonos_activos').update({ activo: false }).in('id', idsMembresia);
+            if (disableErr) throw disableErr;
+          }
+        }
 
         const { error } = await novaSupabase.from('bonos_activos').insert({
           perfil_id: clienteId,
@@ -7830,11 +8242,12 @@
           fecha_inicio: new Date().toISOString().slice(0, 10),
           fecha_fin: fechaFin,
           activo: true,
-          asignado_por: staffProfile.id
+          asignado_por: staffProfile.id,
+          notas: `Asignación manual sin cobro · ${motivo}`
         });
         if (error) throw error;
         closeAsignarBonoModal();
-        toast('Bono asignado. La clienta ya puede reservar.', 'success');
+        toast('Bono asignado sin cobro. La clienta ya puede reservar.', 'success');
         if (document.getElementById('asignarBonoEmail')?.checked) {
           const cli = (appState.clientes || []).find((x) => String(x.id) === String(clienteId));
           if (cli?.email) {
@@ -7860,7 +8273,12 @@
     });
 
     function bindFinanzasFilters() {
-      const rerender = () => renderFinanzasRows();
+      const rerender = () => {
+        renderFinanzasRows();
+        renderFacturas();
+        renderCajasHistorial();
+        renderFinanzasArchivo();
+      };
       document.getElementById('finanzasFiltroDesde')?.addEventListener('change', rerender);
       document.getElementById('finanzasFiltroHasta')?.addEventListener('change', rerender);
       document.getElementById('finanzasFiltroCliente')?.addEventListener('input', rerender);
@@ -7875,6 +8293,9 @@
         if (cliente) cliente.value = '';
         if (bono) bono.value = '';
         renderFinanzasRows();
+        renderFacturas();
+        renderCajasHistorial();
+        renderFinanzasArchivo();
       });
     }
     bindFinanzasFilters();
@@ -8188,13 +8609,255 @@
       await tpvRefreshCajaHint();
       setInterval(() => {
         const tab = (location.hash || '').replace(/^#/, '') || 'tpv';
-        if (tab !== 'tpv') return;
         if (appState.tpvCobrando) return;
         if (document.querySelector('.modal-overlay.open')) return;
-        tpvLoadSalaHoy();
-      }, 45000);
+        if (tab === 'tpv') tpvLoadSalaHoy();
+        if (tab === 'clases') {
+          loadClases().then(() => {
+            if (appState.staffSelectedClaseId) {
+              const c = (appState.clasesLista || []).find((x) => x.id === appState.staffSelectedClaseId);
+              if (c) loadAsistenciaClase(c.id, c.titulo || c.disciplina?.nombre || 'Clase').catch(() => {});
+            }
+          }).catch(() => {});
+        }
+      }, 30000);
     }
     bootstrap().catch((e) => toast(e.message || 'Error de carga', 'error'));
+    const GEN_HORAS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+
+    function staffEquipoOptions(selected) {
+      const gente = (appState.catalogoPerfiles || []).filter((p) => p.rol === 'admin' || p.rol === 'empleado');
+      const base = gente.length ? gente : (staffProfile ? [staffProfile] : []);
+      return '<option value="">Sin asignar</option>' + base.map((p) => `<option value="${escHtml(p.id)}"${String(p.id) === String(selected || '') ? ' selected' : ''}>${escHtml(nombreClienteDisplay(p))}</option>`).join('');
+    }
+
+    function disciplinasSalaPrincipal() {
+      const wanted = ['pilates suelo', 'yoga', 'barre', 'sculpt'];
+      return (appState.disciplinasAll || []).filter((d) => d.activa && wanted.some((w) => String(d.nombre || '').toLowerCase().includes(w)));
+    }
+
+    function planGeneradorGuardado() {
+      try { return JSON.parse(localStorage.getItem('nova_gen_semana') || 'null'); } catch (_) { return null; }
+    }
+
+    function pintarPlanGenerador(plan) {
+      const saved = plan || planGeneradorGuardado();
+      const discs = disciplinasSalaPrincipal();
+      const grid = document.getElementById('genSalaPrincipalGrid');
+      const refSel = document.getElementById('genReformerProfesora');
+      if (refSel) refSel.innerHTML = staffEquipoOptions(saved?.reformerProfesora || staffProfile?.id);
+      if (!grid) return;
+      grid.innerHTML = GEN_HORAS.map((h) => {
+        const slot = saved?.slots?.[h] || {};
+        const opts = '<option value="">Libre</option>' + discs.map((d) => `<option value="${escHtml(d.id)}"${slot.disciplinaId === d.id ? ' selected' : ''}>${escHtml(d.nombre)}</option>`).join('');
+        return `<div class="gen-slot-row"><strong>${h}</strong><select class="form-input js-gen-disc" data-hora="${h}">${opts}</select><select class="form-input js-gen-profe" data-hora="${h}">${staffEquipoOptions(slot.profesoraId)}</select></div>`;
+      }).join('');
+    }
+
+    function leerPlanGenerador() {
+      const slots = {};
+      GEN_HORAS.forEach((h) => {
+        slots[h] = {
+          disciplinaId: document.querySelector(`.js-gen-disc[data-hora="${h}"]`)?.value || '',
+          profesoraId: document.querySelector(`.js-gen-profe[data-hora="${h}"]`)?.value || ''
+        };
+      });
+      return { reformerProfesora: document.getElementById('genReformerProfesora')?.value || '', slots };
+    }
+
+    function guardarPlanGenerador(plan) {
+      try { localStorage.setItem('nova_gen_semana', JSON.stringify(plan)); } catch (_) {}
+    }
+
+    function renderFinanzasArchivo() {
+      const box = document.getElementById('finanzasArchivo');
+      const resumen = document.getElementById('finanzasArchivoResumen');
+      if (!box) return;
+      const years = new Map();
+      const add = (iso) => {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return;
+        const y = d.getFullYear();
+        if (!years.has(y)) years.set(y, new Set());
+        years.get(y).add(d.getMonth());
+      };
+      (appState.finanzasTxAll || []).forEach((t) => add(t.created_at));
+      (appState.facturasAll || []).forEach((f) => add(f.created_at));
+      (appState.cajasHistorial || []).forEach((c) => add(`${c.fecha}T12:00:00`));
+      const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      const desde = document.getElementById('finanzasFiltroDesde')?.value || '';
+      box.innerHTML = [...years.keys()].sort((a, b) => b - a).map((y) => {
+        const ms = [...years.get(y)].sort((a, b) => a - b).map((m) => {
+          const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+          const on = desde.startsWith(key) ? ' is-on' : '';
+          return `<button type="button" class="btn btn-outline btn-sm js-fin-mes${on}" data-year="${y}" data-month="${m}">${meses[m]}</button>`;
+        }).join('');
+        return `<div class="fin-archivo-year"><strong>${y}</strong><div class="fin-archivo-meses">${ms}</div></div>`;
+      }).join('') || '<p class="clases-hint">Cuando haya movimientos, aquí aparecerán por año y mes.</p>';
+      if (resumen && desde) {
+        const txs = filtrarTransaccionesFinanzas(appState.finanzasTxAll || []);
+        const cobrado = txs.filter((t) => t.metodo_pago !== 'cortesia' && t.tipo_movimiento !== 'reembolso').reduce((s, t) => s + Number(t.importe || 0), 0);
+        const dev = txs.filter((t) => t.tipo_movimiento === 'reembolso').reduce((s, t) => s + Math.abs(Number(t.importe || 0)), 0);
+        const efectivo = txs.filter((t) => t.metodo_pago === 'efectivo').reduce((s, t) => s + Number(t.importe || 0), 0);
+        const tarjeta = txs.filter((t) => t.metodo_pago === 'tarjeta').reduce((s, t) => s + Number(t.importe || 0), 0);
+        const transfer = txs.filter((t) => t.metodo_pago === 'transferencia').reduce((s, t) => s + Number(t.importe || 0), 0);
+        const pilates = txs.filter((t) => !finanzasEsTienda(t)).reduce((s, t) => s + Number(t.importe || 0), 0);
+        const ritual = txs.filter((t) => finanzasEsTienda(t)).reduce((s, t) => s + Number(t.importe || 0), 0);
+        resumen.textContent = `Periodo: cobrado ${cobrado.toFixed(2)} € · devoluciones ${dev.toFixed(2)} € · efectivo ${efectivo.toFixed(2)} € · tarjeta ${tarjeta.toFixed(2)} € · transferencia ${transfer.toFixed(2)} € · Pilates ${pilates.toFixed(2)} € · Ritual ${ritual.toFixed(2)} €.`;
+      } else if (resumen) {
+        resumen.textContent = '';
+      }
+    }
+
+    document.getElementById('finanzasArchivo')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-fin-mes');
+      if (!btn) return;
+      const y = Number(btn.dataset.year);
+      const m = Number(btn.dataset.month);
+      const desde = document.getElementById('finanzasFiltroDesde');
+      const hasta = document.getElementById('finanzasFiltroHasta');
+      const last = new Date(y, m + 1, 0).getDate();
+      if (desde) desde.value = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+      if (hasta) hasta.value = `${y}-${String(m + 1).padStart(2, '0')}-${String(last).padStart(2, '0')}`;
+      renderFinanzasRows();
+      renderFacturas();
+      renderCajasHistorial();
+      renderFinanzasArchivo();
+    });
+
+    document.getElementById('genReutilizarHorarioBtn')?.addEventListener('click', () => {
+      const saved = planGeneradorGuardado();
+      if (!saved) {
+        toast('Todavía no hay un horario guardado.', 'info');
+        return;
+      }
+      pintarPlanGenerador(saved);
+      toast('Horario anterior cargado. Cambia solo lo necesario.', 'success');
+    });
+
+    document.getElementById('closeDocViewerBtn')?.addEventListener('click', tpvCerrarDocumento);
+    document.getElementById('docViewerCloseBtn')?.addEventListener('click', tpvCerrarDocumento);
+    document.getElementById('docViewerModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'docViewerModal') tpvCerrarDocumento();
+    });
+    document.getElementById('docViewerPrintBtn')?.addEventListener('click', () => tpvImprimirVentana());
+    document.getElementById('docViewerPdfBtn')?.addEventListener('click', () => {
+      toast('En la ventana de impresión elige Guardar como PDF.', 'info');
+      tpvImprimirVentana();
+    });
+    document.getElementById('docViewerMailBtn')?.addEventListener('click', async () => {
+      const d = appState.docViewer;
+      if (!d?.email) {
+        toast('Esta clienta no tiene correo.', 'error');
+        return;
+      }
+      try {
+        await enviarCorreoEstudio({
+          tipo: 'ticket',
+          email: d.email,
+          nombre: d.nombre || 'clienta',
+          numero: d.numero || (d.kind === 'factura' ? 'Factura' : 'Ticket'),
+          total: d.total || '0,00 €',
+          metodo: d.metodo || '',
+          lineas: (d.lineas && d.lineas.length) ? d.lineas : [d.numero || 'Documento NŌVA']
+        });
+        toast('Documento enviado por correo.', 'success');
+      } catch (err) {
+        toast(err.message || 'No se pudo enviar el correo.', 'error');
+      }
+    });
+
+    document.getElementById('tpvCobrarCortesia')?.addEventListener('click', () => tpvEjecutarCobro('cortesia'));
+    document.getElementById('tpvCambiarMembresiaBtn')?.addEventListener('click', async () => {
+      const cliente = appState.selectedCliente;
+      const bonoLine = (appState.tpvCart || []).find((l) => l.kind === 'bono');
+      if (!cliente || tpvEsMostrador(cliente) || !bonoLine?.tipoBonoId) {
+        toast('Elige la clienta y añade al ticket la membresía nueva.', 'error');
+        return;
+      }
+      const metodo = window.prompt('Método para cobrar la diferencia: efectivo, tarjeta o transferencia', 'tarjeta');
+      if (!metodo) return;
+      try {
+        const { data, error } = await novaSupabase.rpc('tpv_cambiar_membresia', {
+          p_cliente_id: cliente.id,
+          p_tipo_bono_id: bonoLine.tipoBonoId,
+          p_metodo_pago: metodo.trim().toLowerCase(),
+          p_nota: document.getElementById('tpvNota')?.value.trim() || null
+        });
+        if (error) {
+          if (/tpv_cambiar_membresia|does not exist/i.test(error.message || '')) {
+            toast('Falta ejecutar en Supabase supabase_patch_ultimos_cambios_nova.sql', 'error');
+            return;
+          }
+          throw error;
+        }
+        appState.tpvCart = [];
+        renderTpvCart();
+        toast(`Membresía cambiada. Diferencia cobrada: ${tpvFmtEur(data?.total || 0)}`, 'success');
+        await Promise.all([loadBonos(), loadFinanzas(), tpvLoadClienteMembresia(cliente.id)]);
+      } catch (err) {
+        toast(err.message || 'No se pudo cambiar la membresía', 'error');
+      }
+    });
+
+    document.getElementById('reabrirCajaBtn')?.addEventListener('click', async () => {
+      if (!window.confirm('¿Reabrir la caja de hoy? Solo si se cerró por error.')) return;
+      const { error } = await novaSupabase.rpc('reabrir_caja_diaria');
+      if (error) {
+        toast(/reabrir_caja_diaria|does not exist/i.test(error.message || '') ? 'Falta ejecutar supabase_patch_ultimos_cambios_nova.sql' : (error.message || 'No se pudo reabrir'), 'error');
+        return;
+      }
+      toast('Caja reabierta.', 'success');
+      await loadFinanzas();
+      await tpvRefreshCajaHint();
+    });
+
+    document.getElementById('claseFichaApuntarBtn')?.addEventListener('click', async () => {
+      const claseId = appState.staffSelectedClaseId;
+      const clienteId = document.getElementById('claseFichaCliente')?.value;
+      const cliente = (appState.clientes || []).find((c) => String(c.id) === String(clienteId));
+      const clase = (appState.clasesLista || []).find((c) => String(c.id) === String(claseId));
+      if (!clase || !cliente) {
+        toast('Elige la clase y la clienta.', 'error');
+        return;
+      }
+      const ok = await tpvApuntarClienteAClase(cliente, clase);
+      if (ok) await loadAsistenciaClase(clase.id, clase.titulo || clase.disciplina?.nombre || 'Clase');
+    });
+
+    document.getElementById('rowsAsistencia')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.js-ficha-cancelar');
+      if (!btn) return;
+      if (!window.confirm('¿Cancelar esta reserva? Si está dentro de plazo, se devuelve la sesión.')) return;
+      const { error } = await novaSupabase.rpc('staff_cancelar_reserva', { p_reserva_id: btn.dataset.reserva });
+      if (error) {
+        toast(error.message || 'No se pudo cancelar', 'error');
+        return;
+      }
+      toast('Reserva cancelada', 'success');
+      const claseId = document.getElementById('rowsAsistencia')?.dataset.claseId;
+      if (claseId) await loadAsistenciaClase(claseId, document.getElementById('rowsAsistencia')?.dataset.claseNombre || 'Clase');
+      await loadClases();
+    });
+
+    document.getElementById('rowsBonos')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.js-cancelar-bono');
+      if (!btn) return;
+      if (!window.confirm(`¿Cancelar el bono vigente de ${btn.dataset.cliente}? No se borra la ficha ni se devuelve el dinero. Las reservas futuras de ese bono se cancelan.`)) return;
+      const { data, error } = await novaSupabase.rpc('cancelar_bono_vigente', { p_bono_id: btn.dataset.id });
+      if (error) {
+        toast(/cancelar_bono_vigente|does not exist/i.test(error.message || '') ? 'Falta ejecutar supabase_patch_ultimos_cambios_nova.sql' : (error.message || 'No se pudo cancelar'), 'error');
+        return;
+      }
+      toast(`Bono cancelado. Reservas futuras canceladas: ${data?.reservas_canceladas || 0}.`, 'success');
+      await loadBonos();
+    });
+
+    document.getElementById('modalNuevoRol')?.addEventListener('change', () => {
+      const wrap = document.getElementById('modalNuevoPuestoWrap');
+      if (wrap) wrap.hidden = document.getElementById('modalNuevoRol')?.value === 'cliente';
+    });
+
       function getNextMondayDateStr() {
       const d = new Date();
       const day = d.getDay();
@@ -8207,6 +8870,7 @@
     function openGeneradorSemanalModal() {
       const input = document.getElementById('genSemanaLunes');
       if (input) input.value = getNextMondayDateStr();
+      pintarPlanGenerador();
       const prog = document.getElementById('genSemanaProgress');
       if (prog) prog.style.display = 'none';
       const btn = document.getElementById('ejecutarGeneradorSemanalBtn');
@@ -8241,44 +8905,16 @@
 
       try {
         const HORAS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
-        const SUELO_TITULOS = [
-          'Pilates Suelo',
-          'Yoga Flow',
-          'Barre & Sculpt',
-          'Pilates Suelo',
-          'Yoga & Movilidad',
-          'Sculpt & Tonificación',
-          'Pilates Suelo',
-          'Barre',
-          'Yoga Flow',
-          'Pilates Suelo',
-          'Sculpt',
-          'Yoga & Relajación'
-        ];
+        const plan = leerPlanGenerador();
+        guardarPlanGenerador(plan);
 
-        // Obtener salas y disciplinas
         const { data: salasData } = await novaSupabase.from('salas').select('id,nombre').eq('activa', true);
         const { data: discData } = await novaSupabase.from('disciplinas').select('id,nombre').eq('activa', true);
 
         const salaReformer = (salasData || []).find(s => s.nombre.toLowerCase().includes('reformer')) || salasData?.[0];
-        const salaSuelo = (salasData || []).find(s => s.nombre.toLowerCase().includes('suelo') || s.nombre.toLowerCase().includes('esterilla')) || salasData?.[1] || salasData?.[0];
-
+        const salaSuelo = (salasData || []).find(s => /principal|suelo|esterilla/i.test(s.nombre || '')) || salasData?.[1] || salasData?.[0];
         const discReformer = (discData || []).find(d => d.nombre.toLowerCase().includes('reformer')) || discData?.[0];
-        const discSuelo = (discData || []).find(d => d.nombre.toLowerCase().includes('suelo')) || discData?.[0];
-        const discYoga = (discData || []).find(d => d.nombre.toLowerCase().includes('yoga')) || discSuelo;
-        const discBarre = (discData || []).find(d => d.nombre.toLowerCase().includes('barre')) || discSuelo;
-        const discSculpt = (discData || []).find(d => d.nombre.toLowerCase().includes('sculpt')) || discSuelo;
-
-        const discMap = {
-          'Pilates Suelo': discSuelo?.id,
-          'Yoga Flow': discYoga?.id,
-          'Barre & Sculpt': discBarre?.id,
-          'Yoga & Movilidad': discYoga?.id,
-          'Sculpt & Tonificación': discSculpt?.id,
-          'Barre': discBarre?.id,
-          'Sculpt': discSculpt?.id,
-          'Yoga & Relajación': discYoga?.id
-        };
+        const discById = Object.fromEntries((discData || []).map((d) => [d.id, d]));
 
         const clasesToInsert = [];
         const baseDate = new Date(lunesVal + 'T00:00:00');
@@ -8295,30 +8931,30 @@
           HORAS.forEach(h => {
             const dt = new Date(`${datePrefix}T${h}:00`);
             clasesToInsert.push({
-              disciplina_id: discReformer?.id || discSuelo?.id,
+              disciplina_id: discReformer?.id,
               sala_id: salaReformer?.id || null,
-              instructora_id: staffProfile?.id || null,
+              instructora_id: plan.reformerProfesora || staffProfile?.id || null,
               titulo: 'Pilates Reformer',
               fecha_hora: dt.toISOString(),
               duracion_min: 55,
-              aforo_max: 12,
+              aforo_max: 11,
               cancelada: false
             });
           });
 
-          // 12 clases Sala Suelo (disciplinas rotativas)
-          HORAS.forEach((h, idx) => {
+          HORAS.forEach((h) => {
+            const slot = plan.slots[h] || {};
+            if (!slot.disciplinaId) return;
+            const disc = discById[slot.disciplinaId];
             const dt = new Date(`${datePrefix}T${h}:00`);
-            const tituloSuelo = SUELO_TITULOS[idx % SUELO_TITULOS.length];
-            const dId = discMap[tituloSuelo] || discSuelo?.id;
             clasesToInsert.push({
-              disciplina_id: dId,
+              disciplina_id: slot.disciplinaId,
               sala_id: salaSuelo?.id || null,
-              instructora_id: staffProfile?.id || null,
-              titulo: tituloSuelo,
+              instructora_id: slot.profesoraId || staffProfile?.id || null,
+              titulo: disc?.nombre || 'Clase',
               fecha_hora: dt.toISOString(),
               duracion_min: 55,
-              aforo_max: 15,
+              aforo_max: 11,
               cancelada: false
             });
           });
@@ -8332,7 +8968,7 @@
           if (insErr) throw insErr;
         }
 
-        toast(`¡Semana generada con éxito! (${clasesToInsert.length} clases creadas: 12 Reformer + 12 Suelo al día)`, 'success', 5000);
+        toast(`Semana generada: ${clasesToInsert.length} clases, aforo 11.`, 'success', 5000);
         closeGeneradorSemanalModal();
         appState.staffWeekStart = staffStartOfWeek(new Date(`${lunesVal}T12:00:00`));
         appState.staffSelectedDay = lunesVal;

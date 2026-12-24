@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex,nofollow" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/png" />
   <link rel="apple-touch-icon" href="/assets/branding/logo-circulo-nova.png" />
-  <link rel="stylesheet" href="portal.css?v=75" />
+  <link rel="stylesheet" href="portal.css?v=77" />
 </head>
 <body class="portal-app">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
@@ -112,6 +112,11 @@
       </section>
 
       <section class="mine-section">
+        <div class="mine-section-head"><span class="mine-section-title">Mis facturas</span></div>
+        <div id="perfilFacturas" class="prof-meta"><p>Cargando facturas…</p></div>
+      </section>
+
+      <section class="mine-section">
         <div class="mine-section-head"><span class="mine-section-title">Cuenta</span></div>
         <div class="prof-meta" id="perfilInfo"></div>
       </section>
@@ -119,7 +124,7 @@
   </main>
   <div class="toast-container" id="toastContainer"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-  <script src="/supabase.js?v=20261201demo"></script>
+  <script src="/supabase.js?v=20261221"></script>
   <script src="/js/avatar.js?v=2"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/cookies-consent.js"></script>
@@ -180,11 +185,76 @@
         '<p>Última actualización: ' + escHtml(fmtFecha(p.updated_at)) + '</p>';
     }
 
+    async function cargarFacturasPerfil(perfilId) {
+      const box = document.getElementById('perfilFacturas');
+      if (!box) return;
+      if (typeof novaIsLocalDemo === 'function' && novaIsLocalDemo()) {
+        box.innerHTML = '<p>En la vista de prueba no hay facturas.</p>';
+        return;
+      }
+      const { data, error } = await novaSupabase
+        .from('facturas')
+        .select('id,numero,created_at,importe_total,estado,metodo_pago')
+        .eq('perfil_id', perfilId)
+        .order('created_at', { ascending: false })
+        .limit(40);
+      if (error) {
+        box.innerHTML = '<p>Tus facturas estarán aquí cuando el estudio active el acceso. Si ya hay cobros, pide en recepción que ejecuten el SQL de los últimos cambios.</p>';
+        return;
+      }
+      const list = data || [];
+      if (!list.length) {
+        box.innerHTML = '<p>Todavía no hay facturas a tu nombre.</p>';
+        return;
+      }
+      box.innerHTML = list.map((f) => {
+        const fecha = fmtFecha(f.created_at);
+        const total = Number(f.importe_total || 0).toFixed(2).replace('.', ',');
+        return `<p><strong>${escHtml(f.numero || 'Factura')}</strong> · ${escHtml(fecha)} · ${escHtml(total)} € · ${escHtml(f.estado || '')} <button type="button" class="btn btn-outline btn-sm js-perfil-factura" data-id="${escHtml(f.id)}">Descargar</button></p>`;
+      }).join('');
+    }
+
+    document.getElementById('perfilFacturas')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.js-perfil-factura');
+      if (!btn) return;
+      const { data, error } = await novaSupabase.from('facturas').select('*').eq('id', btn.dataset.id).maybeSingle();
+      if (error || !data) {
+        toast('No se pudo abrir la factura.', 'error');
+        return;
+      }
+      const w = window.open('', '_blank');
+      if (!w) {
+        toast('Permite ventanas para descargar la factura, o usa Imprimir y Guardar como PDF.', 'info');
+        return;
+      }
+      const euro = (n) => Number(n || 0).toFixed(2).replace('.', ',') + ' €';
+      const lineas = Array.isArray(data.lineas) ? data.lineas : [];
+      const filas = (lineas.length ? lineas : [{ nombre: data.nota || 'Servicio NŌVA', qty: 1, unit: data.importe_total }]).map((l) => {
+        const qty = Math.max(1, Number(l.qty || l.cantidad || 1));
+        const unit = Number(l.unit != null ? l.unit : (l.precio != null ? l.precio : l.importe) || 0);
+        return `<tr><td>${escHtml(l.nombre || l.concepto || 'Concepto')}</td><td>${qty}</td><td>${euro(unit)}</td><td>${euro(qty * unit)}</td></tr>`;
+      }).join('');
+      const anulada = String(data.estado || '').toLowerCase() === 'anulada';
+      w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${escHtml(data.numero || 'Factura')}</title>
+<style>body{font-family:Georgia,serif;padding:2rem;color:#262626} table{width:100%;border-collapse:collapse;margin:1.2rem 0} td,th{border-bottom:1px solid #ddd;padding:.45rem;text-align:left} .tot{margin-top:1rem} button{margin:.3rem .3rem 0 0}</style></head>
+<body>
+<p>NŌVA Pilates Studio</p>
+<h1>Factura ${escHtml(data.numero || '')}${anulada ? ' · ANULADA' : ''}</h1>
+<p>Nova Studios XXI. SL · CIF B-26.927.301<br>Av. José Rodríguez de la Borbolla Camoyán, 10 · Dos Hermanas, Sevilla</p>
+<p>Cliente: ${escHtml(data.cliente_nombre || '')}<br>${escHtml(data.cliente_email || '')}<br>Fecha: ${escHtml(fmtFecha(data.created_at))}</p>
+<table><thead><tr><th>Concepto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody>${filas}</tbody></table>
+<p class="tot">Base: ${euro(data.importe_base)}<br>IVA ${escHtml(String(data.iva_porcentaje || 21))}%: ${euro(data.importe_iva)}<br><strong>Total: ${euro(data.importe_total)}</strong><br>Pago: ${escHtml(data.metodo_pago || '')}</p>
+<p><button onclick="window.print()">Imprimir o guardar PDF</button> <button onclick="window.close()">Cerrar</button></p>
+</body></html>`);
+      w.document.close();
+    });
+
     async function init() {
       const user = await getCurrentUser();
       if (!user) { window.location.href = 'login.html'; return; }
       currentProfile = await getUserProfile(user.id);
       fillForm(currentProfile);
+      cargarFacturasPerfil(user.id);
       novaBindAvatarPicker({
         preview: document.getElementById('heroAvatar'),
         fileInput: document.getElementById('perfilAvatarFile'),

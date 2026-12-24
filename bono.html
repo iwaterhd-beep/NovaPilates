@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex,nofollow" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/png" />
   <link rel="apple-touch-icon" href="/assets/branding/logo-circulo-nova.png" />
-  <link rel="stylesheet" href="portal.css?v=75" />
+  <link rel="stylesheet" href="portal.css?v=77" />
 </head>
 <body class="portal-app">
   <button class="sidebar-toggle" id="sidebarToggle" aria-label="Menú"><span></span><span></span></button>
@@ -75,7 +75,7 @@
   </main>
   <div class="toast-container" id="toastContainer"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase.js?v=20261201demo"></script>
+  <script src="supabase.js?v=20261221"></script>
   <script src="/js/avatar.js?v=1"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/cookies-consent.js"></script>
@@ -182,8 +182,10 @@
         if (error) throw error;
         rows = data || [];
       }
-      const active = rows.find((b) => b.activo && String(b.fecha_fin).slice(0, 10) >= hoy) || null;
-      const past = rows.filter((b) => b !== active);
+      const vigentes = rows.filter((b) => b.activo && String(b.fecha_fin).slice(0, 10) >= hoy && String(b.fecha_inicio || '').slice(0, 10) <= hoy);
+      const active = vigentes.find((b) => !/diario/i.test(b.tipo_bono?.nombre || '') && Number(b.sesiones_totales) !== 1) || vigentes[0] || null;
+      const extras = vigentes.filter((b) => b !== active);
+      const past = rows.filter((b) => !vigentes.includes(b));
 
       const activeEl = document.getElementById('bonoActive');
       if (!active) {
@@ -197,7 +199,7 @@
         document.getElementById('statUsed').textContent = String(usadas);
         document.getElementById('statDays').textContent = d == null ? '—' : String(Math.max(0, d));
         document.getElementById('membStats').hidden = false;
-        activeEl.innerHTML = cardHtml(active, false);
+        activeEl.innerHTML = cardHtml(active, false) + extras.map((b) => cardHtml(b, false)).join('');
       }
 
       if (past.length) {

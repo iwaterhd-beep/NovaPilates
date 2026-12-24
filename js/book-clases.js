@@ -132,7 +132,10 @@
 
     function daysWithClasses() {
       const set = new Set();
-      state.clases.forEach((c) => set.add(fmtDateKey(new Date(c.fecha_hora))));
+      state.clases.forEach((c) => {
+        const finMs = new Date(c.fecha_hora).getTime() + (Number(c.duracion_min) || 60) * 60000;
+        if (finMs >= Date.now()) set.add(fmtDateKey(new Date(c.fecha_hora)));
+      });
       return set;
     }
 
@@ -320,6 +323,8 @@
       const list = state.clases.filter((c) => {
         if (fmtDateKey(new Date(c.fecha_hora)) !== state.selectedDateKey) return false;
         if (state.filtro && c.disciplina?.nombre !== state.filtro) return false;
+        const finMs = new Date(c.fecha_hora).getTime() + (Number(c.duracion_min) || 60) * 60000;
+        if (finMs < Date.now()) return false;
         return true;
       });
       renderDayHead(list.length);
@@ -477,6 +482,15 @@
           await fetchData();
         }
         render();
+        if (!state.refreshTimer) {
+          state.refreshTimer = setInterval(async () => {
+            if (document.hidden) return;
+            try {
+              await fetchData();
+              render();
+            } catch (_) {}
+          }, 30000);
+        }
       }
     };
   }

@@ -14,7 +14,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=75" />
+  <link rel="stylesheet" href="portal.css?v=77" />
   <style>
     .page-header--dash {
       display: flex;
@@ -484,11 +484,11 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js?v=20261201demo"></script>
+<script src="supabase.js?v=20261221"></script>
 <script src="/js/avatar.js?v=1"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/cookies-consent.js"></script>
-<script src="/js/book-clases.js?v=5"></script>
+<script src="/js/book-clases.js?v=6"></script>
 <script>
 // Helpers 
 const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -759,6 +759,18 @@ function renderAll(perfil, bono, reservas, notifs) {
   else document.getElementById('userAvatar').textContent = nombre[0].toUpperCase();
   document.getElementById('userName').textContent = perfil.nombre;
   if (bono) renderBonoSection(bono);
+  if (typeof getBonosVigentes === 'function' && perfil?.id) {
+    getBonosVigentes(perfil.id).then((todos) => {
+      const extras = (todos || []).filter((b) => !bono || b.id !== bono.id);
+      const meta = document.getElementById('bonoMeta');
+      if (meta && extras.length) {
+        meta.textContent = extras.map((b) => {
+          const rest = b.sesiones_totales == null ? 'ilimitado' : Math.max(0, Number(b.sesiones_totales) - Number(b.sesiones_usadas || 0));
+          return `${b.tipo_bono?.nombre || 'Bono'}: ${rest} · vence ${b.fecha_fin}`;
+        }).join(' · ');
+      }
+    }).catch(() => {});
+  }
 
   // Stats
   const proxima = reservas[0]?.clase;
