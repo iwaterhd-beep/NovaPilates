@@ -32,6 +32,38 @@ ALTER TABLE public.perfiles
 ALTER TABLE public.perfiles
   ADD COLUMN IF NOT EXISTS permisos JSONB NOT NULL DEFAULT '{}'::jsonb;
 
+-- El editor SQL no tiene auth.uid(). El trigger actual bloquea cualquier UPDATE de perfiles.
+CREATE OR REPLACE FUNCTION public.guard_perfiles_sensitive_fields()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF public.mi_rol() = 'admin' THEN
+    RETURN NEW;
+  END IF;
+
+  NEW.rol := OLD.rol;
+  NEW.activo := OLD.activo;
+  NEW.notas := OLD.notas;
+  NEW.email := OLD.email;
+  NEW.id := OLD.id;
+  NEW.puesto := OLD.puesto;
+  NEW.permisos := OLD.permisos;
+
+  IF NOT (NEW.id = auth.uid() AND NEW.debe_definir_password IS FALSE) THEN
+    NEW.debe_definir_password := OLD.debe_definir_password;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
 UPDATE public.perfiles
 SET puesto = 'propietaria'
 WHERE rol = 'admin' AND (puesto IS NULL OR puesto = '');
@@ -844,6 +876,7 @@ $$;
 GRANT EXECUTE ON FUNCTION public.reabrir_caja_diaria() TO authenticated;
 
 -- Nadie se autoasigna puesto ni permisos desde su propio perfil.
+-- El editor SQL (auth.uid() vacío) sí puede actualizar perfiles.
 CREATE OR REPLACE FUNCTION public.guard_perfiles_sensitive_fields()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -852,15 +885,23 @@ SET search_path = public
 AS $$
 BEGIN
   IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Debes iniciar sesión.';
+    RETURN NEW;
   END IF;
 
-  IF public.mi_rol() <> 'admin' AND NEW.id = auth.uid() THEN
-    NEW.rol := OLD.rol;
-    NEW.activo := OLD.activo;
-    NEW.notas := OLD.notas;
-    NEW.puesto := OLD.puesto;
-    NEW.permisos := OLD.permisos;
+  IF public.mi_rol() = 'admin' THEN
+    RETURN NEW;
+  END IF;
+
+  NEW.rol := OLD.rol;
+  NEW.activo := OLD.activo;
+  NEW.notas := OLD.notas;
+  NEW.email := OLD.email;
+  NEW.id := OLD.id;
+  NEW.puesto := OLD.puesto;
+  NEW.permisos := OLD.permisos;
+
+  IF NOT (NEW.id = auth.uid() AND NEW.debe_definir_password IS FALSE) THEN
+    NEW.debe_definir_password := OLD.debe_definir_password;
   END IF;
 
   RETURN NEW;
