@@ -68,8 +68,14 @@
         <ul class="memb-tips">
           <li>Reserva con antelación los horarios que más usas.</li>
           <li>Si no vas a ir, cancela a tiempo para recuperar la sesión.</li>
-          <li>Para cambiar de plan o ampliar sesiones, habla con recepción.</li>
+          <li>Puedes pagar o renovar con tarjeta. El plan se activa cuando Stripe confirma el cobro.</li>
         </ul>
+      </section>
+      <section class="mine-section">
+        <div class="mine-section-head">
+          <span class="mine-section-title">Pagar con tarjeta</span>
+        </div>
+        <div id="stripePlanes" class="mine-list"></div>
       </section>
     </div>
   </main>
@@ -78,6 +84,7 @@
   <script src="supabase.js?v=20261221"></script>
   <script src="/js/avatar.js?v=1"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/stripe-pago.js?v=1"></script>
   <script src="/js/cookies-consent.js"></script>
   <script>
     const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -205,6 +212,24 @@
       if (past.length) {
         document.getElementById('pastSection').hidden = false;
         document.getElementById('bonoPast').innerHTML = past.map((b) => cardHtml(b, true)).join('');
+      }
+
+      const planesEl = document.getElementById('stripePlanes');
+      if (planesEl && !(typeof novaIsLocalDemo === 'function' && novaIsLocalDemo())) {
+        const { data: planes } = await novaSupabase
+          .from('tipos_bono')
+          .select('id,nombre,precio,visible_web,activo')
+          .eq('activo', true)
+          .order('orden');
+        const visibles = (planes || []).filter((p) => p.visible_web !== false && Number(p.precio) > 0);
+        planesEl.innerHTML = visibles.length
+          ? visibles.map((p) => `<button type="button" class="btn btn-outline btn-sm" data-tipo="${escHtml(p.id)}">${escHtml(p.nombre)} · ${Number(p.precio).toFixed(2).replace('.', ',')} €</button>`).join('')
+          : '<p class="page-subtitle">Ahora mismo no hay planes para pagar online.</p>';
+        planesEl.querySelectorAll('[data-tipo]').forEach((btn) => {
+          btn.addEventListener('click', () => novaPagarMembresia({ tipoBonoId: btn.getAttribute('data-tipo') }));
+        });
+      } else if (planesEl) {
+        planesEl.innerHTML = '<p class="page-subtitle">En la vista de prueba no se puede pagar.</p>';
       }
     }
 

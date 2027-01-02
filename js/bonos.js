@@ -26,8 +26,11 @@ function renderBonosCatalog() {
             ${(p.highlights || []).map(h => `<li>${escBonos(h)}</li>`).join('')}
           </ul>
         </div>
-        <button type="button" class="btn ${isPriority ? 'btn-primary' : 'btn-outline'} plan-card-btn" onclick="openStudioInviteModal('${escBonos(p.nombre)}')">
-          ${escBonos(p.cta || 'Elegir mi membresía')}
+        <button type="button" class="btn ${isPriority ? 'btn-primary' : 'btn-outline'} plan-card-btn" onclick="novaPagarMembresia({ nombre: '${escBonos(p.nombre)}' })">
+          Pagar con tarjeta
+        </button>
+        <button type="button" class="btn btn-ghost plan-card-btn" onclick="openStudioInviteModal('${escBonos(p.nombre)}')">
+          Pagar en el estudio
         </button>
       </article>`;
   }).join('');

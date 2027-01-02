@@ -42,8 +42,11 @@ function renderHomePlans(grid, plans) {
             ${(p.highlights || []).map(h => `<li>${escHome(h)}</li>`).join('')}
           </ul>
         </div>
-        <button type="button" class="btn ${isPriority ? 'btn-primary' : 'btn-outline'} plan-card-btn" onclick="openStudioInviteModal('${escHome(p.nombre)}')">
-          ${escHome(p.cta || 'Elegir mi membresía')}
+        <button type="button" class="btn ${isPriority ? 'btn-primary' : 'btn-outline'} plan-card-btn" onclick="novaPagarMembresia({ nombre: '${escHome(p.nombre)}' })">
+          Pagar con tarjeta
+        </button>
+        <button type="button" class="btn btn-ghost plan-card-btn" onclick="openStudioInviteModal('${escHome(p.nombre)}')">
+          Pagar en el estudio
         </button>
       </article>`;
     })

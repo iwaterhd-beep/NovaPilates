@@ -278,7 +278,13 @@
         empleado: '/dashboard_staff.html',
         admin: '/dashboard_staff.html'
       };
-      window.location.assign(redirects[rol] || '/dashboard_cliente.html');
+      let next = new URLSearchParams(location.search).get('next') || '';
+      if (!next) {
+        try { next = sessionStorage.getItem('nova-stripe-next') || ''; } catch (_) {}
+      }
+      try { sessionStorage.removeItem('nova-stripe-next'); } catch (_) {}
+      const nextOk = rol === 'cliente' && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\');
+      window.location.assign(nextOk ? next : (redirects[rol] || '/dashboard_cliente.html'));
     }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
