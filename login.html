@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <script src="/js/theme.js?v=1"></script>
   <title>Acceder — NŌVA Pilates Studio</title>
   <meta name="description" content="Accede a tu espacio NŌVA para reservar clases, revisar tu bono y recibir notificaciones." />
@@ -83,7 +83,7 @@
     }
     input {
       width: 100%; min-height: 44px; border: 1px solid var(--line-strong);
-      background: var(--panel); padding: .72rem .85rem; color: var(--ink); font-family: var(--font-body); font-size: .95rem;
+      background: var(--panel); padding: .72rem .85rem; color: var(--ink); font-family: var(--font-body); font-size: 16px;
       border-radius: 12px;
     }
     input:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
@@ -94,7 +94,7 @@
       border: 0; background: transparent; color: var(--accent); cursor: pointer;
       font-family: var(--font-body); font-size: .72rem; font-weight: 600;
       letter-spacing: .06em; text-transform: uppercase; padding: .35rem .4rem;
-      min-height: 36px;
+      min-height: 44px;
     }
     .btn {
       width: 100%; min-height: 44px; border: 1px solid var(--accent); background: var(--accent);
@@ -128,7 +128,7 @@
       <p class="sub" id="cardSub">Accede a tu espacio personal</p>
 
       <div class="tabs" id="authTabs">
-        <button class="tab active" type="button" data-tab="login">Iniciar sesion</button>
+        <button class="tab active" type="button" data-tab="login">Iniciar sesión</button>
         <button class="tab" type="button" data-tab="recover">Recuperar</button>
       </div>
 
@@ -426,6 +426,14 @@
       }
       if (search.get('cuenta') === 'inactiva') {
         showMsg('Esta cuenta está desactivada. Habla con recepción.', 'error');
+      }
+      if (search.get('reset') === 'true') return;
+      if (hash.get('type') === 'recovery' || hash.get('type') === 'invite' || hash.get('access_token')) return;
+      try {
+        const { data: { session } } = await novaSupabase.auth.getSession();
+        if (session?.user) await redirectAfterLogin(session.user);
+      } catch (err) {
+        showMsg(typeof friendlyError === 'function' ? friendlyError(err) : (err.message || 'No se pudo entrar.'), 'error');
       }
     })();
   </script>

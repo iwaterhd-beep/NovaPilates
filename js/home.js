@@ -79,11 +79,11 @@ function ensureStudioInviteModal() {
         <span class="studio-modal-tag">Te esperamos en NŌVA</span>
         <h2 class="studio-modal-title" id="studioInviteTitle">Comienza tu experiencia</h2>
         <p class="studio-modal-desc" id="studioInviteDesc">
-          Para garantizar una experiencia cuidada y personalizada, todos los pagos y activaciones de membresía se realizan directamente en el centro.
+          Puedes pagar con tarjeta en la web o venir al estudio. En recepción te enseñamos el espacio y activamos tu acceso.
         </p>
         <div class="studio-modal-info-box">
           <strong>Estudio NŌVA:</strong> Av. José Rodríguez de la Borbolla Camoyán, 10 · Dos Hermanas, Sevilla<br>
-          <strong>Horario de recepción:</strong> Lunes a Viernes de 08:00 a 21:00
+          <strong>Horario de recepción:</strong> Lunes a sábado de 08:00 a 21:00
         </div>
         <div class="studio-modal-actions">
           <a class="btn btn-primary" id="studioInviteInstagramBtn" href="${NOVA_INSTAGRAM_DM_URL}" target="_blank" rel="noopener noreferrer">
@@ -106,7 +106,7 @@ window.openStudioInviteModal = function(planName) {
   const igBtn = document.getElementById('studioInviteInstagramBtn');
   if (title) title.textContent = `Membresía ${name}`;
   if (desc) {
-    desc.textContent = `Has seleccionado ${name}. En NŌVA nos gusta conocerte personalmente, mostrarte el espacio y configurar tu acceso en recepción. Todos los pagos se realizan directamente en el centro.`;
+    desc.textContent = `Has seleccionado ${name}. Puedes pagarlo con tarjeta en la web o venir al estudio. En recepción te enseñamos el espacio y configuramos tu acceso.`;
   }
   if (igBtn) igBtn.href = NOVA_INSTAGRAM_DM_URL;
   const modal = document.getElementById('studioInviteModal');

@@ -15,7 +15,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/assets/branding/logo-circulo-nova.png" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/assets/branding/apple-touch-icon.png?v=5" />
-  <link rel="stylesheet" href="portal.css?v=77" />
+  <link rel="stylesheet" href="portal.css?v=78" />
 </head>
 <body class="portal-app staff-panel" data-panel-build="2026-12-07-staff-movil">
   <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button>
@@ -458,7 +458,7 @@
           <div class="card-label">Histórico de cajas</div>
           <p style="font-size:.75rem;color:var(--color-muted);margin:0 0 .75rem;">Cierres de caja anteriores: fondo inicial, contado por el sistema, efectivo declarado y diferencia.</p>
           <div class="table-wrap fin-subtable-wrap">
-            <table><thead><tr><th>Fecha</th><th>Abrida por</th><th>Fondo inicial</th><th>Efectivo sistema</th><th>Declarado</th><th>Diferencia</th><th>Fondo mañana</th><th>Notas</th></tr></thead><tbody id="rowsCajasHistorial"></tbody></table>
+            <table><thead><tr><th>Fecha</th><th>Abierta por</th><th>Fondo inicial</th><th>Efectivo sistema</th><th>Declarado</th><th>Diferencia</th><th>Fondo mañana</th><th>Notas</th></tr></thead><tbody id="rowsCajasHistorial"></tbody></table>
           </div>
         </div>
       </section>
@@ -1570,6 +1570,9 @@
       setStaffNavOpen(!sidebarEl.classList.contains('open'));
     });
     staffNavBackdrop?.addEventListener('click', closeStaffNav);
+    window.addEventListener('resize', () => {
+      if (window.matchMedia('(min-width: 1024px)').matches) closeStaffNav();
+    });
     document.addEventListener('click', (e) => {
       if (!sidebarEl.classList.contains('open')) return;
       if (sidebarEl.contains(e.target) || e.target.closest('#sidebarToggle')) return;
@@ -1796,7 +1799,7 @@
       if (tab === 'tpv') {
         tpvRefreshCajaHint();
         tpvLoadSalaHoy();
-        if (!appState.selectedCliente && window.matchMedia('(min-width: 1101px)').matches) {
+        if (!appState.selectedCliente && window.matchMedia('(min-width: 1024px)').matches) {
           requestAnimationFrame(() => document.getElementById('tpvClientSearch')?.focus());
         }
       }
@@ -4469,7 +4472,7 @@
       const out = [];
       for (const t of all) {
         if (t.tipo_movimiento === 'reembolso') continue;
-        if (cid && t.perfil_id !== cid) continue;
+        if (cid && String(t.perfil_id || t.perfil?.id || '') !== String(cid)) continue;
         const key = t.cobro_id ? `c:${t.cobro_id}` : `t:${t.id}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -6387,8 +6390,8 @@
       const pageSize = 1000;
       const all = [];
       let from = 0;
-      const colsBase = 'id,registrado_por,cobro_id,importe,metodo_pago,created_at,nota,detalle,bono_activo_id,tipo_bono_id,tipo_bono:tipo_bono_id(nombre),perfil:perfil_id(nombre,apellidos,email),vendedor:registrado_por(nombre,apellidos,email,rol)';
-      const colsDevol = 'id,registrado_por,cobro_id,importe,metodo_pago,created_at,nota,detalle,bono_activo_id,tipo_bono_id,tipo_movimiento,devolucion_id,vale_regalo_id,tipo_bono:tipo_bono_id(nombre),perfil:perfil_id(nombre,apellidos,email),vendedor:registrado_por(nombre,apellidos,email,rol)';
+      const colsBase = 'id,perfil_id,registrado_por,cobro_id,importe,metodo_pago,created_at,nota,detalle,bono_activo_id,tipo_bono_id,tipo_bono:tipo_bono_id(nombre),perfil:perfil_id(id,nombre,apellidos,email),vendedor:registrado_por(nombre,apellidos,email,rol)';
+      const colsDevol = 'id,perfil_id,registrado_por,cobro_id,importe,metodo_pago,created_at,nota,detalle,bono_activo_id,tipo_bono_id,tipo_movimiento,devolucion_id,vale_regalo_id,tipo_bono:tipo_bono_id(nombre),perfil:perfil_id(id,nombre,apellidos,email),vendedor:registrado_por(nombre,apellidos,email,rol)';
       let cols = colsDevol;
       for (;;) {
         const { data, error } = await novaSupabase
@@ -8650,16 +8653,21 @@
       grid.innerHTML = GEN_HORAS.map((h) => {
         const slot = saved?.slots?.[h] || {};
         const opts = '<option value="">Libre</option>' + discs.map((d) => `<option value="${escHtml(d.id)}"${slot.disciplinaId === d.id ? ' selected' : ''}>${escHtml(d.nombre)}</option>`).join('');
-        return `<div class="gen-slot-row"><strong>${h}</strong><select class="form-input js-gen-disc" data-hora="${h}">${opts}</select><select class="form-input js-gen-profe" data-hora="${h}">${staffEquipoOptions(slot.profesoraId)}</select></div>`;
+        return `<div class="gen-slot-row"><strong>${h}</strong><select class="form-input js-gen-disc" data-hora="${h}" data-titulo="${escHtml(slot.titulo || '')}">${opts}</select><select class="form-input js-gen-profe" data-hora="${h}">${staffEquipoOptions(slot.profesoraId)}</select></div>`;
       }).join('');
+      grid.querySelectorAll('.js-gen-disc').forEach((sel) => {
+        sel.addEventListener('change', () => { sel.dataset.titulo = ''; });
+      });
     }
 
     function leerPlanGenerador() {
       const slots = {};
       GEN_HORAS.forEach((h) => {
+        const discSel = document.querySelector(`.js-gen-disc[data-hora="${h}"]`);
         slots[h] = {
-          disciplinaId: document.querySelector(`.js-gen-disc[data-hora="${h}"]`)?.value || '',
-          profesoraId: document.querySelector(`.js-gen-profe[data-hora="${h}"]`)?.value || ''
+          disciplinaId: discSel?.value || '',
+          profesoraId: document.querySelector(`.js-gen-profe[data-hora="${h}"]`)?.value || '',
+          titulo: discSel?.dataset?.titulo || ''
         };
       });
       return { reformerProfesora: document.getElementById('genReformerProfesora')?.value || '', slots };
@@ -8725,14 +8733,57 @@
       renderFinanzasArchivo();
     });
 
-    document.getElementById('genReutilizarHorarioBtn')?.addEventListener('click', () => {
-      const saved = planGeneradorGuardado();
-      if (!saved) {
-        toast('Todavía no hay un horario guardado.', 'info');
-        return;
+    async function planDesdeUltimaSemana() {
+      const lunesVal = document.getElementById('genSemanaLunes')?.value;
+      const hasta = lunesVal ? new Date(`${lunesVal}T00:00:00`) : new Date();
+      const desde = new Date(hasta);
+      desde.setDate(desde.getDate() - 7);
+      const { data, error } = await novaSupabase
+        .from('clases')
+        .select('titulo,fecha_hora,disciplina_id,instructora_id,cancelada,sala:sala_id(nombre)')
+        .gte('fecha_hora', desde.toISOString())
+        .lt('fecha_hora', hasta.toISOString())
+        .eq('cancelada', false)
+        .order('fecha_hora');
+      if (error) throw error;
+      const principal = (data || []).filter((c) => /principal|suelo|esterilla/i.test(c.sala?.nombre || ''));
+      if (!principal.length) return null;
+      const byDay = new Map();
+      principal.forEach((c) => {
+        const day = new Date(c.fecha_hora).toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
+        if (!byDay.has(day)) byDay.set(day, []);
+        byDay.get(day).push(c);
+      });
+      const lastDay = [...byDay.keys()].sort().pop();
+      const slots = {};
+      GEN_HORAS.forEach((h) => { slots[h] = { disciplinaId: '', profesoraId: '', titulo: '' }; });
+      (byDay.get(lastDay) || []).forEach((c) => {
+        const hour = new Date(c.fecha_hora).toLocaleTimeString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
+        if (!slots[hour]) return;
+        slots[hour] = {
+          disciplinaId: c.disciplina_id || '',
+          profesoraId: c.instructora_id || '',
+          titulo: c.titulo || ''
+        };
+      });
+      const reformer = (data || []).find((c) => /reformer/i.test(c.sala?.nombre || ''));
+      return { reformerProfesora: reformer?.instructora_id || staffProfile?.id || '', slots };
+    }
+
+    document.getElementById('genReutilizarHorarioBtn')?.addEventListener('click', async () => {
+      try {
+        const fromDb = await planDesdeUltimaSemana();
+        const saved = fromDb || planGeneradorGuardado();
+        if (!saved) {
+          toast('Todavía no hay un horario de la semana anterior.', 'info');
+          return;
+        }
+        pintarPlanGenerador(saved);
+        guardarPlanGenerador(saved);
+        toast('Horario anterior cargado. Cambia solo lo necesario.', 'success');
+      } catch (err) {
+        toast(err.message || 'No se pudo cargar el horario anterior.', 'error');
       }
-      pintarPlanGenerador(saved);
-      toast('Horario anterior cargado. Cambia solo lo necesario.', 'success');
     });
 
     document.getElementById('closeDocViewerBtn')?.addEventListener('click', tpvCerrarDocumento);
@@ -8951,7 +9002,7 @@
               disciplina_id: slot.disciplinaId,
               sala_id: salaSuelo?.id || null,
               instructora_id: slot.profesoraId || staffProfile?.id || null,
-              titulo: disc?.nombre || 'Clase',
+              titulo: slot.titulo || disc?.nombre || 'Clase',
               fecha_hora: dt.toISOString(),
               duracion_min: 55,
               aforo_max: 11,

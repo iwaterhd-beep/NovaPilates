@@ -49,8 +49,8 @@ const NOVA_MEMBERSHIPS = [
 const NOVA_MEMBERSHIP_CONDITIONS_INTRO = 'Essential y Priority';
 const NOVA_MEMBERSHIP_CONDITIONS = [
   'Validez de 28 días desde la activación. Sin permanencia.',
-  'Pago con domiciliación (renovación cada 28 días) o en recepción, sin renovación.',
-  'Puedes cancelar la renovación automática antes del siguiente cobro.'
+  'Puedes pagar con tarjeta en la web o en recepción.',
+  'La renovación se hace al terminar el ciclo, en recepción o pagando de nuevo online.'
 ];
 const NOVA_DIARIO_NOTE = 'Bono Diario: reserva una fecha concreta. Si no asistes, queda consumido. Sin renovación.';
 
